@@ -58,33 +58,6 @@ function write(
   return bottom - y;
 }
 
-/** Entries side by side, with the text sized to fit them all. */
-function cards(ctx: CanvasRenderingContext2D, list: Entry[]) {
-  const columns = Math.max(1, Math.min(list.length, 3));
-  const rows = Math.max(1, Math.ceil(list.length / columns));
-  const gap = 28;
-  const padding = 28;
-  const width = (WIDTH - gap * (columns + 1)) / columns;
-  const height = (HEIGHT - TOP - gap * (rows + 1)) / rows;
-  const inner = width - padding * 2;
-  let size = 34;
-  while (size > 18 && list.some((e) => write(ctx, e, "", size, 0, 0, inner, false) > height - 44)) size -= 2;
-  list.forEach((entry, i) => {
-    const x = gap + (i % columns) * (width + gap);
-    const y = TOP + gap + Math.floor(i / columns) * (height + gap);
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(x, y, width, height, 14);
-    ctx.fillStyle = "#1b2a40";
-    ctx.fill();
-    ctx.clip();
-    ctx.fillStyle = ACCENTS[i % 3];
-    ctx.fillRect(x, y, width, 8);
-    write(ctx, entry, ACCENTS[i % 3], size, x + padding, y + 24, inner, true);
-    ctx.restore();
-  });
-}
-
 /** Entries down a line, scrolled by `offset`. Returns how far it can scroll. */
 function timeline(ctx: CanvasRenderingContext2D, list: Entry[], offset: number) {
   const size = 30;
@@ -117,12 +90,11 @@ function timeline(ctx: CanvasRenderingContext2D, list: Entry[], offset: number) 
   return limit;
 }
 
-/** A tab for each [data-tab] in the section, named by its <h3> and laid out as the attribute says. */
+/** A tab for each [data-tab] in the section, named by its <h3>, drawn as a timeline. */
 export function createTabs(section: HTMLElement): Tabbed {
   const title = textOf(section.querySelector("h2")!);
   const tabs = [...section.querySelectorAll<HTMLElement>("[data-tab]")].map((element) => ({
     label: textOf(element.querySelector("h3")!),
-    layout: element.dataset.tab,
     list: entries(element),
     offset: 0,
   }));
@@ -144,9 +116,7 @@ export function createTabs(section: HTMLElement): Tabbed {
       ctx.textAlign = "left";
     });
     const current = tabs[tab];
-    limit = 0;
-    if (current.layout === "timeline") limit = timeline(ctx, current.list, current.offset);
-    else cards(ctx, current.list);
+    limit = timeline(ctx, current.list, current.offset);
   });
   screen.redraw();
 

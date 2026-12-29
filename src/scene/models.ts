@@ -7,7 +7,7 @@ import { dressTerrain } from "./outdoors";
  * Names of finished Blender models. Adding "mug" here loads public/models/mug.glb
  * in place of the placeholder group called "mug".
  */
-const MODELS: string[] = ["mug", "keyboard", "mouse", "pc_tower", "desk", "monitor_left", "monitor_right", "cabin", "terrain"];
+const MODELS: string[] = ["mug", "keyboard", "mouse", "pc_tower", "desk", "monitor_left", "monitor_right", "cabin", "terrain", "server_rack"];
 
 export function loadModels(scene: THREE.Scene, anisotropy: number, fire: ReturnType<typeof createFire>): void {
   const loader = new GLTFLoader();

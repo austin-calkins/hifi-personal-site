@@ -27,7 +27,6 @@ function start() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#5b6f99");
   scene.fog = new THREE.Fog("#5b6f99", 20, 90);
 
   const outdoors = createOutdoors();

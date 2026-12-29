@@ -1,85 +1,243 @@
 import * as THREE from "three";
-import { WALL_Z } from "./cabin";
+import { WALL_Z, WINDOW } from "./cabin";
 
 const GROUND = -3;
+// The terrain fades into this color. Matches HAZE in blender/stage5.py.
+const HORIZON = "#5b6f99";
+const ZENITH = "#0e1531";
+// Where the moon hangs, as seen from the desk: up and left of the middle.
+const MOON = new THREE.Vector3(-0.22, 0.215, -1).normalize();
 
-/** Deterministic random numbers, so the mountains look the same on every visit. */
+/** Deterministic random numbers, so the view is the same on every visit. */
 function seeded(seed: number) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
 
-function peak(radius: number, height: number, random: () => number): THREE.Mesh {
-  const geometry = new THREE.ConeGeometry(radius, height, 9, 6).toNonIndexed();
-  const position = geometry.getAttribute("position");
-  const colors: number[] = [];
-  const rock = new THREE.Color("#3d4a63");
-  const snow = new THREE.Color("#dfe7f5");
-  const v = new THREE.Vector3();
-  for (let i = 0; i < position.count; i++) {
-    v.fromBufferAttribute(position, i);
-    // Jitter from the vertex's own position, so shared corners move together and no gaps open.
-    const n = Math.sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7);
-    if (Math.abs(v.y) < height / 2 - 0.01) position.setXYZ(i, v.x * (1 + n * 0.16), v.y + n * 0.3, v.z * (1 + n * 0.16));
-    const c = v.y + n > height * 0.05 ? snow : rock;
-    colors.push(c.r, c.g, c.b);
-  }
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geometry.computeVertexNormals();
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }));
-  mesh.rotation.y = random() * Math.PI;
+/** A gradient sky with a moon, centred on the camera so it never gets nearer. */
+function sky(): THREE.Mesh {
+  const material = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      // Written to the screen as they are, matching the unlit terrain.
+      horizon: { value: new THREE.Color().setStyle(HORIZON, THREE.LinearSRGBColorSpace) },
+      zenith: { value: new THREE.Color().setStyle(ZENITH, THREE.LinearSRGBColorSpace) },
+      moon: { value: MOON },
+    },
+    vertexShader: `
+      varying vec3 direction;
+      void main() {
+        direction = position;
+        gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 horizon;
+      uniform vec3 zenith;
+      uniform vec3 moon;
+      varying vec3 direction;
+
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+                   mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+      }
+
+      void main() {
+        vec3 d = normalize(direction);
+        vec3 color = mix(horizon, zenith, smoothstep(0.02, 0.42, d.y));
+
+        // Distance across the moon's face, where 1 is its edge.
+        vec3 right = normalize(cross(moon, vec3(0, 1, 0)));
+        vec2 face = vec2(dot(d, right), dot(d, cross(right, moon))) / 0.022;
+        float r = dot(d, moon) > 0.0 ? length(face) : 100.0;
+        color += vec3(0.55, 0.65, 0.9) * (0.22 * exp(-r * 0.55) + 0.1 * exp(-r * 0.14));
+        float seas = noise(face * 2.3 + 4.0) * 0.65 + noise(face * 5.0) * 0.35;
+        vec3 disc = vec3(0.96, 0.95, 0.9) - vec3(0.2, 0.19, 0.16) * smoothstep(0.38, 0.72, seas);
+        color = mix(color, disc, 1.0 - smoothstep(0.93, 1.03, r));
+
+        // A little noise hides the steps in a dark gradient.
+        color += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+        gl_FragColor = vec4(color, 1.0);
+      }
+    `,
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), material);
+  mesh.renderOrder = -1;
+  mesh.frustumCulled = false;
   return mesh;
 }
 
-export function createOutdoors(): { group: THREE.Group; update(dt: number): void } {
+function stars(random: () => number): THREE.Group {
   const group = new THREE.Group();
-  group.name = "outdoors";
-  const random = seeded(7);
+  const color = new THREE.Color("#dce6ff");
+  // Many faint stars and a few bright ones.
+  for (const [count, size, opacity] of [[900, 1, 0.55], [220, 1.7, 0.8], [40, 2.6, 1]]) {
+    const points: number[] = [];
+    while (points.length < count * 3) {
+      const v = new THREE.Vector3(random() * 2 - 1, random() * 0.7 + 0.04, -random()).normalize();
+      // None across the moon.
+      if (v.angleTo(MOON) > 0.07) points.push(...v.multiplyScalar(150).toArray());
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    group.add(new THREE.Points(geometry, new THREE.PointsMaterial({
+      color, size, opacity, transparent: true, depthWrite: false, sizeAttenuation: false, fog: false,
+    })));
+  }
+  return group;
+}
+
+/** A white dot that fades out at the edge. */
+function flakeTexture(): THREE.Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext("2d")!;
+  const gradient = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gradient.addColorStop(0, "rgba(255,255,255,1)");
+  gradient.addColorStop(0.4, "rgba(255,255,255,0.85)");
+  gradient.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(canvas);
+}
+
+/** Snow in three sizes. Bigger flakes are fewer and fall faster. */
+function snow(random: () => number) {
+  const group = new THREE.Group();
+  const map = flakeTexture();
+  const layers = [
+    { count: 900, size: 0.03, speed: 0.3, opacity: 0.7 },
+    { count: 420, size: 0.052, speed: 0.4, opacity: 0.85 },
+    { count: 110, size: 0.085, speed: 0.52, opacity: 0.9 },
+  ].map(({ count, size, speed, opacity }) => {
+    const flakes = new Float32Array(count * 3);
+    for (let i = 0; i < flakes.length; i += 3) {
+      flakes[i] = (random() - 0.5) * 16;
+      flakes[i + 1] = GROUND + random() * 9;
+      flakes[i + 2] = WALL_Z - 0.6 - random() * 9;
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(flakes, 3));
+    const points = new THREE.Points(geometry, new THREE.PointsMaterial({
+      map, size, opacity, transparent: true, depthWrite: false, fog: false,
+    }));
+    points.frustumCulled = false;
+    group.add(points);
+    return { flakes, geometry, speed };
+  });
+
+  let time = 0;
+  return {
+    group,
+    update(dt: number) {
+      time += dt;
+      for (const { flakes, geometry, speed } of layers) {
+        for (let i = 0; i < flakes.length; i += 3) {
+          flakes[i] += (Math.sin(time * 0.8 + i) * 0.14 + 0.04) * dt;
+          if (flakes[i] > 8) flakes[i] -= 16;
+          flakes[i + 1] -= (speed + (i % 7) * 0.02) * dt;
+          if (flakes[i + 1] < GROUND) flakes[i + 1] += 9;
+        }
+        geometry.getAttribute("position").needsUpdate = true;
+      }
+    },
+  };
+}
+
+/** Frost on the glass, thickest where each pane meets the frame. */
+function frost(): THREE.Mesh {
+  // The pane edges, matching the mullions and rail of the cabin's window.
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      size: { value: new THREE.Vector2(WINDOW.width, WINDOW.top - WINDOW.sill) },
+    },
+    vertexShader: `
+      varying vec2 point;
+      uniform vec2 size;
+      void main() {
+        point = uv * size;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec2 size;
+      varying vec2 point;
+
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+                   mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+      }
+      float fbm(vec2 p) {
+        float sum = 0.0, part = 0.5;
+        for (int i = 0; i < 5; i++) {
+          sum += part * noise(p);
+          p = mat2(1.6, 1.2, -1.2, 1.6) * p;
+          part *= 0.5;
+        }
+        return sum;
+      }
+
+      void main() {
+        // Distance to the sides of this pane: three across, and the rail near the top.
+        float wide = size.x / 3.0;
+        float x = mod(point.x, wide);
+        float dx = min(x, wide - x) - 0.03;
+        float rail = size.y - 0.36;
+        float low = point.y - 0.06;
+        float dy = point.y < rail ? min(low, rail - point.y - 0.02) : min(point.y - rail - 0.02, size.y - 0.07 - point.y);
+        dx = max(dx, 0.0);
+        dy = max(dy, 0.0);
+
+        // Builds up most in the lower corners.
+        float sill = 1.0 - smoothstep(0.0, 0.7, point.y);
+        float reach = exp(-dx / 0.055) + exp(-dy / 0.055) * (0.7 + sill);
+        float crystals = fbm(point * 11.0 + fbm(point * 23.0) * 2.0);
+        float grain = noise(point * 90.0);
+        float amount = smoothstep(0.55, 1.35, reach * 0.8 + crystals * 1.1 - 0.15);
+        float alpha = amount * (0.35 + 0.25 * grain);
+
+        gl_FragColor = vec4(vec3(0.74, 0.82, 0.95) * (0.85 + 0.25 * crystals), alpha);
+      }
+    `,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW.width, WINDOW.top - WINDOW.sill), material);
+  mesh.position.set(0, (WINDOW.sill + WINDOW.top) / 2, WALL_Z);
+  return mesh;
+}
+
+/** Placeholder mountains and pines, replaced by the "terrain" model. */
+function placeholderTerrain(random: () => number): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "terrain";
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 90), new THREE.MeshStandardMaterial({ color: "#c3cfe4" }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, GROUND, WALL_Z - 46);
   group.add(ground);
 
+  const rock = new THREE.MeshStandardMaterial({ color: "#3d4a63", flatShading: true });
   for (let i = 0; i < 11; i++) {
-    const height = 8 + random() * 7;
-    const mountain = peak(height * 0.85, height, random);
+    const height = 8 + random() * 5;
+    const mountain = new THREE.Mesh(new THREE.ConeGeometry(height * 0.85, height, 9), rock);
     mountain.position.set(-40 + i * 8 + random() * 4, GROUND + height / 2, -42 - random() * 14);
     group.add(mountain);
   }
+  return group;
+}
 
-  const pine = new THREE.ConeGeometry(0.7, 2.6, 7);
-  const needles = new THREE.MeshStandardMaterial({ color: "#1f3a33", flatShading: true });
-  for (let i = 0; i < 90; i++) {
-    const tree = new THREE.Mesh(pine, needles);
-    const scale = 0.6 + random() * 0.8;
-    tree.scale.setScalar(scale);
-    tree.position.set((random() - 0.5) * 44, GROUND + 1.3 * scale, -9 - random() * 18);
-    group.add(tree);
-  }
-
-  const flakes = new Float32Array(900 * 3);
-  for (let i = 0; i < flakes.length; i += 3) {
-    flakes[i] = (random() - 0.5) * 16;
-    flakes[i + 1] = GROUND + random() * 9;
-    flakes[i + 2] = WALL_Z - 0.6 - random() * 9;
-  }
-  const snowGeometry = new THREE.BufferGeometry();
-  snowGeometry.setAttribute("position", new THREE.BufferAttribute(flakes, 3));
-  const snowfall = new THREE.Points(snowGeometry, new THREE.PointsMaterial({ color: "#ffffff", size: 0.035 }));
-  snowfall.frustumCulled = false;
-  group.add(snowfall);
-
-  let time = 0;
-  return {
-    group,
-    update(dt) {
-      time += dt;
-      for (let i = 0; i < flakes.length; i += 3) {
-        flakes[i] += Math.sin(time + i) * 0.1 * dt;
-        flakes[i + 1] -= (0.35 + (i % 7) * 0.04) * dt;
-        if (flakes[i + 1] < GROUND) flakes[i + 1] += 9;
-      }
-      snowGeometry.getAttribute("position").needsUpdate = true;
-    },
-  };
+export function createOutdoors(): { group: THREE.Group; update(dt: number): void } {
+  const group = new THREE.Group();
+  group.name = "outdoors";
+  const random = seeded(7);
+  const snowfall = snow(random);
+  group.add(sky(), stars(random), placeholderTerrain(random), snowfall.group, frost());
+  return { group, update: snowfall.update };
 }

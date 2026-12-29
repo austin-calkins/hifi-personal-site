@@ -5,7 +5,8 @@ import { createDesk, SCREEN } from "./scene/desk";
 import { createFire } from "./scene/fire";
 import { loadModels } from "./scene/models";
 import { createOutdoors } from "./scene/outdoors";
-import { createScreen, isTerminal } from "./scene/screens";
+import type { Tabbed } from "./scene/projects";
+import { createScreen, isTabbed, isTerminal } from "./scene/screens";
 import type { Terminal } from "./scene/terminal";
 
 type Side = "left" | "right";
@@ -42,6 +43,8 @@ function start() {
   const all = Object.values(sections);
   const screens = { left: createScreen(sections.left, all), right: createScreen(sections.right, all) };
   const terminalSide = (["left", "right"] as const).find((side) => isTerminal(screens[side]));
+  const tabbedSide = (["left", "right"] as const).find((side) => isTabbed(screens[side]));
+  const tabbed = tabbedSide && (screens[tabbedSide] as Tabbed);
   const desk = createDesk({ left: screens.left.texture, right: screens.right.texture });
   scene.add(createCabin(), outdoors.group, desk.group);
   const hearth = createFire();
@@ -122,6 +125,40 @@ function start() {
     aim();
   }
 
+  /** Copies a section into the text panel, with buttons for its tabs if it has them. */
+  function fillPanel(side: Side) {
+    panel.replaceChildren(...[...sections[side].children].map((c) => c.cloneNode(true)));
+    panel.scrollTop = 0;
+    const tabs = [...panel.querySelectorAll<HTMLElement>("[data-tab]")];
+    if (!tabs.length) return;
+    const bar = document.createElement("div");
+    bar.className = "tabs";
+    tabs.forEach((tab, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = tab.querySelector("h3")!.textContent;
+      b.addEventListener("click", () => selectTab(i));
+      bar.append(b);
+    });
+    tabs[0].before(bar);
+    showTab();
+  }
+
+  /** Makes the text panel show the same tab as the screen. */
+  function showTab() {
+    panel.querySelectorAll<HTMLElement>("[data-tab]").forEach((tab, i) => (tab.hidden = i !== tabbed!.tab));
+    panel.querySelectorAll(".tabs button").forEach((b, i) => b.setAttribute("aria-pressed", `${i === tabbed!.tab}`));
+  }
+
+  function selectTab(tab: number) {
+    if (tab === tabbed!.tab) return;
+    tabbed!.select(tab);
+    showTab();
+    panel.scrollTop = 0;
+    // The panel's height can change with the tab, and the camera fits around it.
+    aim();
+  }
+
   function focus(view: View | null) {
     if (view !== terminalSide) input?.leave();
     focused = view;
@@ -129,7 +166,7 @@ function start() {
     const side = view === "window" ? null : view;
     hint.hidden = view !== "window";
     canvas.style.cursor = view === "window" ? "grab" : "default";
-    if (side) panel.replaceChildren(...[...sections[side].children].map((c) => c.cloneNode(true)));
+    if (side) fillPanel(side);
     if (input && view === terminalSide) input.enter();
     arrange();
   }
@@ -159,6 +196,13 @@ function start() {
       if (!input?.stop()) focus(null);
     } else if (focused === "window" && e.key in arrows) turn(...arrows[e.key]);
     else if (focused === terminalSide) input?.key(e);
+    else if (tabbed && focused === tabbedSide) {
+      if (e.key === "ArrowLeft") selectTab(tabbed.tab - 1);
+      else if (e.key === "ArrowRight") selectTab(tabbed.tab + 1);
+      // With the panel focused, up and down scroll the panel as usual.
+      else if (!panel.contains(e.target as Node) && (e.key === "ArrowUp" || e.key === "ArrowDown"))
+        tabbed.scroll(e.key === "ArrowUp" ? -80 : 80);
+    }
   });
 
   // An unseen pane over the window opening, only for clicking.
@@ -168,38 +212,44 @@ function start() {
 
   const raycaster = new THREE.Raycaster();
   /** What a click here would look at. The desk and what is on it hide the window. */
-  const viewAt = (e: MouseEvent): View | null => {
+  const hitAt = (e: MouseEvent) => {
     const pointer = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects([desk.group, glass])[0]?.object;
+    return raycaster.intersectObjects([desk.group, glass])[0];
+  };
+  const viewAt = (e: MouseEvent): View | null => {
+    const hit = hitAt(e)?.object;
     if (hit === desk.screens.left) return "left";
     if (hit === desk.screens.right) return "right";
     return hit === glass ? "window" : null;
   };
 
-  // Dragging in the window view pulls the scenery along with the pointer.
+  // Dragging in the window view pulls the scenery along with the pointer,
+  // and on the tabbed screen it scrolls.
   let drag: { x: number; y: number } | null = null;
   let dragged = 0;
   canvas.addEventListener("pointerdown", (e) => {
     dragged = 0;
-    if (focused !== "window" || !e.isPrimary || e.button !== 0) return;
+    if ((focused !== "window" && focused !== tabbedSide) || !e.isPrimary || e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY };
     canvas.setPointerCapture(e.pointerId);
-    canvas.style.cursor = "grabbing";
+    if (focused === "window") canvas.style.cursor = "grabbing";
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (focused !== "window") {
-      canvas.style.cursor = viewAt(e) ? "pointer" : "default";
-      return;
-    }
+    if (focused !== "window") canvas.style.cursor = viewAt(e) ? "pointer" : "default";
     if (!drag || !e.isPrimary) return;
     const radians = THREE.MathUtils.degToRad(camera.fov) / innerHeight;
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
     dragged += Math.abs(dx) + Math.abs(dy);
     drag = { x: e.clientX, y: e.clientY };
-    turn(dx * radians, dy * radians);
+    if (focused === "window") turn(dx * radians, dy * radians);
+    // The screen is drawn about 1280 pixels wide.
+    else tabbed?.scroll(-dy * (1280 / innerWidth));
   });
+  canvas.addEventListener("wheel", (e) => {
+    if (focused === tabbedSide) tabbed?.scroll(e.deltaY);
+  }, { passive: true });
   canvas.addEventListener("lostpointercapture", () => {
     drag = null;
     if (focused === "window") canvas.style.cursor = "grab";
@@ -218,7 +268,19 @@ function start() {
     if (focused === "window") return;
     const view = viewAt(e);
     if (input && focused === terminalSide && input.click(view === terminalSide)) return;
-    if (dragged < 5) focus(view);
+    if (dragged >= 5) return;
+    if (tabbed && focused === tabbedSide && view === tabbedSide) {
+      const { x, y } = hitAt(e).uv!;
+      const before = tabbed.tab;
+      tabbed.click(x, y);
+      if (tabbed.tab !== before) {
+        showTab();
+        panel.scrollTop = 0;
+        aim();
+      }
+      return;
+    }
+    focus(view);
   });
 
   function resize() {

@@ -143,15 +143,15 @@ Goal: the right monitor shows what I have done at work as well as in my own time
 
 LinkedIn asks automated visitors to sign in and does not allow scraping, so start from my own copy of the profile: **Save to PDF** on the profile page, or **Settings → Data privacy → Get a copy of your data**, which includes the positions as a CSV file. Keep that export out of the repository, since it can hold more than the site should show.
 
-- [ ] Export the LinkedIn profile and pull the work history from it: company, title, dates and highlights
-- [ ] Leave out the support position at Rocky
+- [x] Export the LinkedIn profile and pull the work history from it: company, title, dates and highlights
+- [x] Leave out the support position at Rocky
 - [ ] Review the wording before it goes live, with nothing confidential from an employer
-- [ ] Add the history to `index.html` as work, alongside the personal projects
-- [ ] Tabs on the right monitor that switch between **Work** and **Personal**, by click, tap or keyboard
-- [ ] The text panel follows the selected tab
-- [ ] A layout for work history that stays readable on the screen when there are many positions (a timeline, or scrolling)
-- [ ] The plain page shows both, without tabs
-- [ ] The terminal can `cat` the work history too
+- [x] Add the history to `index.html` as work, alongside the personal projects
+- [x] Tabs on the right monitor that switch between **Work** and **Personal**, by click, tap or keyboard
+- [x] The text panel follows the selected tab
+- [x] A layout for work history that stays readable on the screen when there are many positions (a timeline, or scrolling)
+- [x] The plain page shows both, without tabs
+- [x] The terminal can `cat` the work history too
 
 **Done when:** a visitor can switch between work and personal projects and read all of both, on a desktop and on a phone.
 

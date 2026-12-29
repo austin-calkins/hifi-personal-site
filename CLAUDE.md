@@ -15,7 +15,7 @@ There are no tests or linter yet.
 
 ## Architecture
 
-- **Content lives in `index.html`.** Each `<section data-screen="left|right">` is both the plain page (shown without JavaScript or WebGL) and the source for a monitor: `src/scene/screens.ts` draws it on the screen (style chosen by `data-app`) and its children are copied into the overlay panel. Edit content there, not in TypeScript.
+- **Content lives in `index.html`.** Each `<section data-screen="left|right">` is both the plain page (shown without JavaScript or WebGL) and the source for a monitor: `src/scene/screens.ts` draws it on the screen (style chosen by `data-app`) and its children are copied into the overlay panel. In a section with `data-app="tabs"`, each `[data-tab]` child is a tab (`timeline` or `cards` layout, named by its `<h3>`, one entry per `<h4>`), drawn by `src/scene/projects.ts`. Edit content there, not in TypeScript.
 - **`src/main.ts`** owns the renderer, lights, camera and input. Navigation moves a camera goal that the animation loop eases towards. The `has-3d` class on `<body>` switches between the plain page and the scene.
 - **The terminal** (`src/scene/terminal.ts`) is the screen for `data-app="terminal"`: every section is a file it can `cat`, and `snake` (`src/scene/snake.ts`) plays a game in it. `src/input.ts` feeds it keys and swipes through a hidden text field, which is what opens a phone's keyboard.
 - **`src/scene/`** builds the room from primitive placeholders. Units are metres, Y is up, and the window wall is at `z = -2`.

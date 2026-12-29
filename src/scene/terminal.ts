@@ -1,4 +1,4 @@
-import { BAR, canvasScreen, chrome, HEIGHT, MARGIN, MONO, SANS, textOf, WIDTH, wrap, type Screen } from "./screens";
+import { BAR, canvasScreen, chrome, HEIGHT, MARGIN, MONO, SANS, textOf, WIDTH, wrap, type Screen } from "./canvas";
 import { BOARD, createSnake, type Snake } from "./snake";
 
 export interface Terminal extends Screen {
@@ -29,7 +29,13 @@ const slug = (title: string) => title.toLowerCase().replace(/\s+/g, "-");
 export function createTerminal(section: HTMLElement, sections: HTMLElement[]): Terminal {
   const title = textOf(section.querySelector("h2")!);
   const links = [...section.querySelectorAll("a")];
-  const files = new Map(sections.map((s) => [`${slug(textOf(s.querySelector("h2")!))}.txt`, s]));
+  // A section with tabs is one file for each tab, such as work.txt and personal.txt.
+  const files = new Map(sections.flatMap((s) => {
+    const tabs = [...s.querySelectorAll<HTMLElement>("[data-tab]")];
+    return (tabs.length ? tabs : [s]).map(
+      (e) => [`${slug(textOf(e.querySelector(e === s ? "h2" : "h3")!))}.txt`, e] as [string, HTMLElement],
+    );
+  }));
   const file = `${slug(title)}.txt`;
 
   const line = (text: string, color = TEXT, typed = false): Line => ({ text, color, typed });
@@ -40,8 +46,8 @@ export function createTerminal(section: HTMLElement, sections: HTMLElement[]): T
   function contents(source: HTMLElement): Line[] {
     const out: Line[] = [];
     for (const child of source.children) {
-      if (child.tagName === "H2") continue;
-      if (child.tagName === "H3") {
+      if (child.tagName === "H2" || child.tagName === "H3") continue;
+      if (child.tagName === "H4") {
         if (out.length) out.push(line(""));
         out.push(line(textOf(child), "#9fd08a"));
       } else if (child.tagName === "UL" || child.tagName === "OL") {

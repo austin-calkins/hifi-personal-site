@@ -11,7 +11,7 @@ body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action:
 #hud { position: fixed; top: 1rem; left: 1rem; right: 1rem; display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; pointer-events: none; }
 #hud button { pointer-events: auto; }
 #hud[hidden], #hud button[hidden], #panel[hidden], #game[hidden], #hint[hidden], body:not(.has-3d) #hint { display: none; }
-#hud button, #game button, #enter {
+#hud button, #game button, #panel .tabs button, #enter {
   font: inherit; color: inherit; cursor: pointer;
   background: #2a2019e6; border: 1px solid #6b533c; border-radius: 6px; padding: .35rem .8rem;
 }
@@ -28,6 +28,11 @@ body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action:
   width: max-content; max-width: calc(100vw - 2rem); box-sizing: border-box; padding: .35rem .9rem;
   background: #1c1612cc; border-radius: 6px; font-size: .9rem; text-align: center; pointer-events: none;
 }
+.meta { opacity: .7; margin-top: -1rem; }
+.stack { color: #7fc8ff; font-size: .9rem; }
+#panel .tabs { display: flex; gap: .5rem; }
+#panel .tabs button[aria-pressed="true"] { background: #f0b36a; color: #1c1612; }
+#panel [data-tab] > h3 { display: none; }
 #game { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: .5rem; }
 /* The terminal is drawn on the monitor; this field only receives what is typed.
    It sits at the top and uses 16px text, so phones neither scroll nor zoom to it. */

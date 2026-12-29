@@ -6,6 +6,18 @@ The room is currently built from primitive placeholder shapes, to be replaced on
 
 ## Getting started
 
+### In a dev container
+
+This needs only Docker, VS Code and the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension. Open the folder in VS Code and run **Dev Containers: Reopen in Container** from the Command Palette. Dependencies are installed when the container is first created. Then, in a VS Code terminal:
+
+```sh
+npm run dev
+```
+
+After `package-lock.json` changes, such as after pulling, run `npm ci` in the container.
+
+### On your own machine
+
 Requires Node.js `^20.19.0` or `>=22.12.0`.
 
 ```sh

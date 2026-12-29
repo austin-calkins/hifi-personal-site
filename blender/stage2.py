@@ -244,4 +244,6 @@ def main():
                                 compress=True)
 
 
-main()
+# Guarded so that later stages can import the helpers above.
+if __name__ == "__main__":
+    main()

@@ -5,7 +5,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
  * Names of finished Blender models. Adding "mug" here loads public/models/mug.glb
  * in place of the placeholder group called "mug".
  */
-const MODELS: string[] = ["mug", "keyboard", "mouse", "pc_tower"];
+const MODELS: string[] = ["mug", "keyboard", "mouse", "pc_tower", "desk", "monitor_left", "monitor_right"];
 
 export function loadModels(scene: THREE.Scene): void {
   const loader = new GLTFLoader();

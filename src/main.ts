@@ -38,7 +38,7 @@ function start() {
   const screens = { left: createScreen(sections.left), right: createScreen(sections.right) };
   const desk = createDesk({ left: screens.left.texture, right: screens.right.texture });
   scene.add(createCabin(), outdoors.group, desk.group);
-  loadModels(scene);
+  loadModels(scene, renderer.capabilities.getMaxAnisotropy());
 
   scene.add(new THREE.HemisphereLight("#a9bde6", "#2a1c12", 0.9));
   const moon = new THREE.DirectionalLight("#bfd0ff", 1.2);

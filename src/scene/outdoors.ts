@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { WALL_Z, WINDOW } from "./cabin";
 
 const GROUND = -3;
-// The terrain fades into this color. Matches HAZE in blender/stage5.py.
+// The terrain fades into this color. Matches HAZE in blender/stage6.py.
 const HORIZON = "#5b6f99";
 const ZENITH = "#0e1531";
 // Where the moon hangs, as seen from the desk: up and left of the middle.
@@ -211,6 +211,86 @@ function frost(): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW.width, WINDOW.top - WINDOW.sill), material);
   mesh.position.set(0, (WINDOW.sill + WINDOW.top) / 2, WALL_Z);
   return mesh;
+}
+
+/**
+ * Lights and hazes the trees. Every copy of a tree shares one picture, so what
+ * depends on where a copy stands is worked out here.
+ */
+function foliageMaterial(map: THREE.Texture): THREE.Material {
+  const material = new THREE.MeshBasicMaterial({
+    map, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, alphaToCoverage: true, toneMapped: false, fog: false,
+  });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.haze = { value: new THREE.Color().setStyle(HORIZON, THREE.LinearSRGBColorSpace) };
+    shader.vertexShader = `
+      varying float moonlight;
+      varying float depth;
+    ` + shader.vertexShader.replace("#include <project_vertex>", `
+      #include <project_vertex>
+      mat4 world = modelMatrix * instanceMatrix;
+      vec4 point = world * vec4(transformed, 1.0);
+      // Brighter on the side of the trunk that faces the moon, to the left.
+      vec2 outward = point.xz - world[3].xz;
+      moonlight = 1.0 + 0.45 * dot(outward, vec2(-0.95, 0.3)) / (length(outward) + 0.15);
+      depth = -point.z - 2.0;
+    `);
+    shader.fragmentShader = `
+      uniform vec3 haze;
+      varying float moonlight;
+      varying float depth;
+    ` + shader.fragmentShader
+      .replace("#include <alphatest_fragment>", `
+        // Small copies of a picture blur its alpha away, so thicken distant trees.
+        vec2 texel = vMapUv * vec2(textureSize(map, 0));
+        float level = 0.5 * log2(max(dot(dFdx(texel), dFdx(texel)), dot(dFdy(texel), dFdy(texel))));
+        diffuseColor.a *= 1.0 + max(level, 0.0) * 0.25;
+        #include <alphatest_fragment>
+      `)
+      // The same fade toward the sky as depth_haze() in blender/stage6.py.
+      .replace("#include <colorspace_fragment>", `
+        #include <colorspace_fragment>
+        gl_FragColor.rgb = mix(gl_FragColor.rgb * moonlight, haze, smoothstep(8.0, 75.0, depth) * 0.75);
+      `);
+  };
+  return material;
+}
+
+/** Reorders the copies of a tree by their distance from the window. */
+function nearestFirst(trees: THREE.InstancedMesh): void {
+  const copies = Array.from({ length: trees.count }, (_, i) => {
+    const matrix = new THREE.Matrix4();
+    trees.getMatrixAt(i, matrix);
+    const position = new THREE.Vector3().setFromMatrixPosition(matrix);
+    return { matrix, distance: Math.hypot(position.x, position.z - WALL_Z) };
+  });
+  copies.sort((a, b) => a.distance - b.distance);
+  copies.forEach(({ matrix }, i) => trees.setMatrixAt(i, matrix));
+}
+
+/** Sets up the materials of the loaded "terrain" model. */
+export function dressTerrain(model: THREE.Object3D, anisotropy: number): void {
+  const materials = new Map<THREE.Material, THREE.Material>();
+  model.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    // The room's lamps must not try to cast shadows from the scenery.
+    o.castShadow = o.receiveShadow = false;
+    const loaded = o.material as THREE.MeshStandardMaterial;
+    let material = materials.get(loaded);
+    if (!material) {
+      const map = loaded.map!;
+      // Keeps the ground and slopes sharp where they are seen edge on.
+      map.anisotropy = anisotropy;
+      material = loaded.name === "foliage"
+        ? foliageMaterial(map)
+        : new THREE.MeshBasicMaterial({ map, toneMapped: false, fog: false });
+      materials.set(loaded, material);
+    }
+    o.material = material;
+    // Trees first, nearest first, so that what they hide is never shaded.
+    if (o instanceof THREE.InstancedMesh) nearestFirst(o);
+    else o.renderOrder = 1;
+  });
 }
 
 /** Placeholder mountains and pines, replaced by the "terrain" model. */

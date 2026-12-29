@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { dressTerrain } from "./outdoors";
 
 /**
  * Names of finished Blender models. Adding "mug" here loads public/models/mug.glb
@@ -7,7 +8,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
  */
 const MODELS: string[] = ["mug", "keyboard", "mouse", "pc_tower", "desk", "monitor_left", "monitor_right", "cabin", "terrain"];
 
-export function loadModels(scene: THREE.Scene): void {
+export function loadModels(scene: THREE.Scene, anisotropy: number): void {
   const loader = new GLTFLoader();
   for (const name of MODELS) {
     loader.load(
@@ -26,6 +27,8 @@ export function loadModels(scene: THREE.Scene): void {
           // several materials load as a group, so look at the parent too.
           o.castShadow = !(o.userData.noShadow || o.parent?.userData.noShadow);
         });
+        // The view outside is painted and instanced, so it has materials of its own.
+        if (name === "terrain") dressTerrain(gltf.scene, anisotropy);
         // The model is exported in the placeholder's own coordinates.
         placeholder.clear();
         placeholder.add(gltf.scene);

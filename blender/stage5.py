@@ -5,6 +5,7 @@ Run from the repository root:
     blender --background --factory-startup --python blender/stage5.py
 
 It writes public/models/terrain.glb and blender/stage5.blend, replacing both.
+Stage 6 replaced this view, so running this puts the low-polygon one back.
 If you edit the .blend by hand, export from Blender and stop rerunning this.
 
 Things to look at in the .blend:

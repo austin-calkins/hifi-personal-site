@@ -14,6 +14,7 @@ export function createCabin(): THREE.Group {
   const trim = mat("#3b2718");
 
   // A log runs along x. Rows that cross the window are split into a left and right piece.
+  // The row just under the sill stays whole; the window frame covers its top edge.
   const addLog = (length: number, x: number, y: number, row: number) => {
     const log = new THREE.Mesh(
       new THREE.CylinderGeometry(LOG_RADIUS, LOG_RADIUS, length, 12),
@@ -28,7 +29,7 @@ export function createCabin(): THREE.Group {
   const side = (ROOM.width - WINDOW.width) / 2;
   for (let row = 0; row * LOG_RADIUS * 1.9 < ROOM.height; row++) {
     const y = LOG_RADIUS + row * LOG_RADIUS * 1.9;
-    const crossesWindow = y + LOG_RADIUS > WINDOW.sill && y - LOG_RADIUS < WINDOW.top;
+    const crossesWindow = y > WINDOW.sill && y - LOG_RADIUS < WINDOW.top;
     if (!crossesWindow) addLog(ROOM.width, 0, y, row);
     else for (const s of [-1, 1]) addLog(side, s * (WINDOW.width + side) / 2, y, row);
   }
@@ -37,7 +38,7 @@ export function createCabin(): THREE.Group {
   const h = WINDOW.top - WINDOW.sill;
   const midY = WINDOW.sill + h / 2;
   for (const y of [WINDOW.sill, WINDOW.top])
-    cabin.add(box(WINDOW.width + 0.16, 0.09, 0.3, trim, 0, y, WALL_Z));
+    cabin.add(box(WINDOW.width + 0.16, 0.12, 0.3, trim, 0, y, WALL_Z));
   for (const x of [-WINDOW.width / 2, -WINDOW.width / 6, WINDOW.width / 6, WINDOW.width / 2])
     cabin.add(box(0.06, h, 0.1, trim, x, midY, WALL_Z));
 

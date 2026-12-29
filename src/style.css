@@ -8,12 +8,15 @@ body.has-3d { overflow: hidden; }
 body.has-3d #content { display: none; }
 body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action: none; }
 
-#hud { position: fixed; top: 1rem; left: 1rem; display: flex; gap: .5rem; }
+#hud { position: fixed; top: 1rem; left: 1rem; right: 1rem; display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; pointer-events: none; }
+#hud button { pointer-events: auto; }
 #hud[hidden], #panel[hidden] { display: none; }
-#hud button {
+#hud button, #enter {
   font: inherit; color: inherit; cursor: pointer;
   background: #2a2019e6; border: 1px solid #6b533c; border-radius: 6px; padding: .35rem .8rem;
 }
+#enter { position: fixed; top: 1rem; right: 1rem; }
+#enter[hidden] { display: none; }
 #panel {
   position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
   width: min(36rem, calc(100vw - 2rem)); max-height: 40dvh; overflow: auto;

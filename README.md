@@ -26,6 +26,7 @@ There are no tests or linter yet.
 
 - Click a monitor, or its button, to zoom in and read that section.
 - Press <kbd>Esc</kbd> or click **Room** to zoom back out.
+- Click **Plain page** to read everything as an ordinary page, and **View the room** to return.
 
 Without JavaScript or WebGL, the site is shown as a plain HTML page with the same content. If your system asks for reduced motion, the snow and fire flicker stop and the camera jumps instead of gliding.
 
@@ -71,11 +72,21 @@ src/
 
 ## Deploying
 
-`npm run build` produces a static site in `dist/` that any static host can serve. If it will live under a subpath, such as GitHub Pages for this repository, set the base path:
+The site is packaged as a Docker image: nginx serving the built files on port 8080, as a non-root user.
 
 ```sh
-npm run build -- --base=/hifi-personal-site/
+docker build -t hifi-personal-site .
+docker run --rm -p 8080:8080 hifi-personal-site
 ```
+
+Then open <http://localhost:8080>. To publish it, tag the image for your registry and push it:
+
+```sh
+docker tag hifi-personal-site <registry>/hifi-personal-site:0.1.0
+docker push <registry>/hifi-personal-site:0.1.0
+```
+
+TLS and the public hostname are left to the reverse proxy or ingress in front of the container.
 
 ## Credits
 

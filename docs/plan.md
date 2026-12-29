@@ -17,12 +17,12 @@ Each stage ends with a site that works and could be published. Finish a stage's 
 
 Goal: a real site online while the room is still boxes.
 
-- [ ] `git init` and a first commit
-- [ ] Replace the placeholder name, about text and projects in `index.html`
-- [ ] Add contact links
-- [ ] Check that clicking each monitor works, not only the menu buttons
-- [ ] Add a button that switches between the room and the plain page
-- [ ] Deploy to Cloudflare Pages, Netlify or GitHub Pages
+- [x] `git init` and a first commit
+- [x] Replace the placeholder name, about text and projects in `index.html`
+- [x] Add contact links
+- [x] Check that clicking each monitor works, not only the menu buttons
+- [x] Add a button that switches between the room and the plain page
+- [ ] Build the Docker image and deploy it to the homelab
 
 **Done when:** a public URL shows your own content on a desktop and on a phone.
 

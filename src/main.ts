@@ -7,6 +7,8 @@ import { createScreen } from "./scene/screens";
 
 type Side = "left" | "right";
 
+const FIRE = 2.5; // brightness of the fire light
+
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 const hud = document.querySelector<HTMLElement>("#hud")!;
 const panel = document.querySelector<HTMLElement>("#panel")!;
@@ -39,15 +41,16 @@ function start() {
   moon.position.set(-8, 12, -10);
   scene.add(moon);
   const lamp = new THREE.PointLight("#ffb46b", 4, 8);
-  lamp.position.set(-1.4, 1.8, -0.9);
+  lamp.position.set(-1.4, 2.02, -0.9);
   lamp.castShadow = true;
   lamp.shadow.bias = -0.002;
-  const fire = new THREE.PointLight("#ff7a2f", 5, 9);
-  fire.position.set(2.1, 0.6, 0.4);
+  const fire = new THREE.PointLight("#ff7a2f", FIRE, 9);
+  // In front of the fireplace. The lamp above is inside the cabin model's lantern.
+  fire.position.set(1.85, 0.35, -1.25);
   scene.add(lamp, fire);
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
-  const home = { position: new THREE.Vector3(0, 1.55, 0.9), target: new THREE.Vector3(0, 1.22, -2) };
+  const home = { position: new THREE.Vector3(0, 1.55, 1.2), target: new THREE.Vector3(0, 1.22, -2) };
   const goal = { position: home.position.clone(), target: home.target.clone() };
   const target = home.target.clone();
   camera.position.copy(home.position);
@@ -125,6 +128,7 @@ function start() {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reducedMotion) Object.values(screens).forEach((screen) => screen.finish());
   const timer = new THREE.Timer();
+  let flames: THREE.Object3D | undefined;
   function frame(now: number) {
     timer.update(now);
     const dt = Math.min(timer.getDelta(), 0.05);
@@ -137,7 +141,11 @@ function start() {
       screens.left.update(dt);
       screens.right.update(dt);
       const t = timer.getElapsed();
-      fire.intensity = 5 + Math.sin(t * 9) * 0.6 + Math.sin(t * 23) * 0.4;
+      const flicker = Math.sin(t * 9) * 0.6 + Math.sin(t * 23) * 0.4;
+      fire.intensity = FIRE + flicker * 0.5;
+      // Part of the cabin model, so it is missing until that has loaded.
+      flames ??= scene.getObjectByName("flames");
+      flames?.scale.set(1, 1 + flicker * 0.15, 1);
     }
     renderer.render(scene, camera);
   }

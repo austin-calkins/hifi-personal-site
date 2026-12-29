@@ -45,17 +45,19 @@ Without JavaScript or WebGL, the site is shown as a plain HTML page with the sam
 
 ## Editing content
 
-All content lives in [`index.html`](index.html). Each `<section data-screen="left">` or `<section data-screen="right">` is used twice:
+All content lives in [`index.html`](index.html). The `<header>` holds the name, job title, contact links and a picture of the room. Each `<section data-screen="left">`, `"right"` or `"rack"` is used twice:
 
 - as part of the plain page
-- as the source for a monitor: its contents are drawn on the screen and copied into the panel shown when you zoom in
+- as the source for a monitor or the server rack: its contents are drawn on the screen and copied into the panel shown when you zoom in
 
-The section's `data-app` attribute picks how its screen looks:
+A monitor section's `data-app` attribute picks how its screen looks:
 
-- `terminal`: the `<h2>` is the window title, each `<p>` is printed as text, and links are listed with their addresses
-- `gallery`: each `<h3>` starts a card holding the paragraphs and lists that follow it
+- `terminal`: the `<h2>` is the window title, each `<p>` is printed as text, and the header's contact links are listed with their addresses
+- `tabs`: each `[data-tab]` child is a tab named by its `<h3>`, drawn as a timeline
 
-The scene has one section per monitor.
+Wrap each entry, starting at its heading, in an `<article>`. On the plain page, `class="timeline"` or `class="cards"` on the container picks how the entries look.
+
+`public/room.webp` is a 1600 × 900 screenshot of the home view without the menu, taken with reduced motion turned on. Take a new one when the room's look changes.
 
 ## Adding Blender models
 

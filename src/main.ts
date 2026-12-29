@@ -1,17 +1,22 @@
 import * as THREE from "three";
-import { createCabin } from "./scene/cabin";
+import { createCabin, WALL_Z, WINDOW } from "./scene/cabin";
 import { createDesk, SCREEN } from "./scene/desk";
 import { loadModels } from "./scene/models";
 import { createOutdoors } from "./scene/outdoors";
 import { createScreen } from "./scene/screens";
 
 type Side = "left" | "right";
+type View = Side | "window";
 
 const FIRE = 2.5; // brightness of the fire light
+// Where the visitor stands to look out, and how far they can turn from there (radians).
+const LOOKOUT = new THREE.Vector3(0, 1.68, WALL_Z + 0.4);
+const TURN = { side: 0.8, up: 0.5, down: -0.2 };
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 const hud = document.querySelector<HTMLElement>("#hud")!;
 const panel = document.querySelector<HTMLElement>("#panel")!;
+const hint = document.querySelector<HTMLElement>("#hint")!;
 const enter = document.querySelector<HTMLButtonElement>("#enter")!;
 const sections = {
   left: document.querySelector<HTMLElement>('[data-screen="left"]')!,
@@ -53,9 +58,23 @@ function start() {
   const goal = { position: home.position.clone(), target: home.target.clone() };
   const target = home.target.clone();
   camera.position.copy(home.position);
-  let focused: Side | null = null;
+  let focused: View | null = null;
+  // Which way the visitor is looking out of the window.
+  const look = { yaw: 0, pitch: 0 };
+
+  function turn(yaw: number, pitch: number) {
+    look.yaw = THREE.MathUtils.clamp(look.yaw + yaw, -TURN.side, TURN.side);
+    look.pitch = THREE.MathUtils.clamp(look.pitch + pitch, TURN.down, TURN.up);
+    aim();
+  }
 
   function aim() {
+    if (focused === "window") {
+      goal.position.copy(LOOKOUT);
+      // Far enough away that easing toward it turns the view smoothly.
+      goal.target.setFromSphericalCoords(3, Math.PI / 2 - look.pitch, Math.PI + look.yaw).add(LOOKOUT);
+      return;
+    }
     if (!focused) {
       goal.position.copy(home.position);
       // Step back on tall screens so both monitors stay in view.
@@ -82,8 +101,12 @@ function start() {
     goal.position.y -= shift;
   }
 
-  function focus(side: Side | null) {
-    focused = side;
+  function focus(view: View | null) {
+    focused = view;
+    look.yaw = look.pitch = 0;
+    const side = view === "window" ? null : view;
+    hint.hidden = view !== "window";
+    canvas.style.cursor = view === "window" ? "grab" : "default";
     panel.hidden = !side;
     if (side) panel.replaceChildren(...[...sections[side].children].map((c) => c.cloneNode(true)));
     aim();
@@ -97,22 +120,66 @@ function start() {
     hud.append(b);
   };
   button("Room", () => focus(null));
+  button("Window", () => focus("window"));
   button(titleOf("left"), () => focus("left"));
   button(titleOf("right"), () => focus("right"));
   button("Plain page", () => show3d(false));
   enter.addEventListener("click", () => show3d(true));
-  addEventListener("keydown", (e) => { if (e.key === "Escape") focus(null); });
+  const arrows: Record<string, [number, number]> = {
+    ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.07], ArrowDown: [0, -0.07],
+  };
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape") focus(null);
+    else if (focused === "window" && e.key in arrows) turn(...arrows[e.key]);
+  });
+
+  // An unseen pane over the window opening, only for clicking.
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW.width, WINDOW.top - WINDOW.sill));
+  glass.position.set(0, (WINDOW.sill + WINDOW.top) / 2, WALL_Z);
+  glass.updateMatrixWorld();
 
   const raycaster = new THREE.Raycaster();
-  const sideAt = (e: PointerEvent): Side | null => {
+  /** What a click here would look at. The desk and what is on it hide the window. */
+  const viewAt = (e: MouseEvent): View | null => {
     const pointer = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects([desk.screens.left, desk.screens.right])[0];
-    if (!hit) return null;
-    return hit.object === desk.screens.left ? "left" : "right";
+    const hit = raycaster.intersectObjects([desk.group, glass])[0]?.object;
+    if (hit === desk.screens.left) return "left";
+    if (hit === desk.screens.right) return "right";
+    return hit === glass ? "window" : null;
   };
-  canvas.addEventListener("pointermove", (e) => { canvas.style.cursor = sideAt(e) ? "pointer" : "default"; });
-  canvas.addEventListener("click", (e) => focus(sideAt(e as PointerEvent)));
+
+  // Dragging in the window view pulls the scenery along with the pointer.
+  let drag: { x: number; y: number } | null = null;
+  let dragged = 0;
+  canvas.addEventListener("pointerdown", (e) => {
+    dragged = 0;
+    if (focused !== "window" || !e.isPrimary || e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = "grabbing";
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (focused !== "window") {
+      canvas.style.cursor = viewAt(e) ? "pointer" : "default";
+      return;
+    }
+    if (!drag || !e.isPrimary) return;
+    const radians = THREE.MathUtils.degToRad(camera.fov) / innerHeight;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    dragged += Math.abs(dx) + Math.abs(dy);
+    drag = { x: e.clientX, y: e.clientY };
+    turn(dx * radians, dy * radians);
+  });
+  canvas.addEventListener("lostpointercapture", () => {
+    drag = null;
+    if (focused === "window") canvas.style.cursor = "grab";
+  });
+  canvas.addEventListener("click", (e) => {
+    // In the window view, clicks do nothing; Escape and the menu leave it.
+    if (focused !== "window" && dragged < 5) focus(viewAt(e));
+  });
 
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false);

@@ -37,6 +37,7 @@ There are no tests or linter yet.
 ## Using the site
 
 - Click a monitor, or its button, to zoom in and read that section.
+- Click the window, or its button, to step up to the glass. Drag or use the arrow keys to look around.
 - Press <kbd>Esc</kbd> or click **Room** to zoom back out.
 - Click **Plain page** to read everything as an ordinary page, and **View the room** to return.
 

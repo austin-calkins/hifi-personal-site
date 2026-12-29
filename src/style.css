@@ -10,7 +10,7 @@ body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action:
 
 #hud { position: fixed; top: 1rem; left: 1rem; right: 1rem; display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; pointer-events: none; }
 #hud button { pointer-events: auto; }
-#hud[hidden], #panel[hidden] { display: none; }
+#hud[hidden], #panel[hidden], #hint[hidden], body:not(.has-3d) #hint { display: none; }
 #hud button, #enter {
   font: inherit; color: inherit; cursor: pointer;
   background: #2a2019e6; border: 1px solid #6b533c; border-radius: 6px; padding: .35rem .8rem;
@@ -22,4 +22,9 @@ body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action:
   width: min(36rem, calc(100vw - 2rem)); max-height: 40dvh; overflow: auto;
   box-sizing: border-box; padding: 0 1.25rem; background: #1c1612f2;
   border: 1px solid #6b533c; border-radius: 10px;
+}
+#hint {
+  position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); margin: 0;
+  width: max-content; max-width: calc(100vw - 2rem); box-sizing: border-box; padding: .35rem .9rem;
+  background: #1c1612cc; border-radius: 6px; font-size: .9rem; text-align: center; pointer-events: none;
 }

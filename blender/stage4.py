@@ -387,7 +387,19 @@ def floor(mats):
         joint = WALL_Y - 2.0 - random.random() * 1.6
         for k, y in enumerate((joint + length * s for s in (1.5, 0.5, -0.5))):
             n = int(random.integers(4))
-            if n not in used:
+            start = y - length / 2
+            if start >= WALL_Y:
+                continue
+            if y + length / 2 > WALL_Y:
+                # Cut off at the window wall, so it does not stick out into the snow.
+                # The random state is restored to leave the rest of the room as it was.
+                state = random.bit_generator.state
+                cut = timber(f"floor_{i}_{k}", (width - 0.005, WALL_Y - start, 0.05),
+                             (0, 0, 0), 1, mats["floor"], 0.004)
+                random.bit_generator.state = state
+                cut.location = (x, (start + WALL_Y) / 2, -0.025)
+                parts.append(cut)
+            elif n not in used:
                 # The first use of each board is the board itself.
                 used.add(n)
                 boards[n].location = (x, y, -0.025)
@@ -395,9 +407,10 @@ def floor(mats):
             else:
                 parts.append(instance(boards[n], f"floor_{i}_{k}", (x, y, -0.025),
                                       (0, 0, math.pi * int(random.integers(2)))))
-    # Dark backing so the gaps between planks do not show the sky.
-    parts.append(box((ROOM_W + 0.3, ROOM_D + 0.3, 0.02), (0, WALL_Y - ROOM_D / 2, -0.06),
-                     material("floor_gap", "#140c07", 1.0)))
+    # Dark backing so the gaps between planks and ceiling boards do not show the sky.
+    gap = material("floor_gap", "#140c07", 1.0)
+    for z in (-0.06, ROOM_H + 0.05):
+        parts.append(box((ROOM_W + 0.3, ROOM_D + 0.3, 0.02), (0, WALL_Y - ROOM_D / 2, z), gap))
     return parts
 
 

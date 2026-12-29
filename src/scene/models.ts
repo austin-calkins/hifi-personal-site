@@ -5,7 +5,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
  * Names of finished Blender models. Adding "mug" here loads public/models/mug.glb
  * in place of the placeholder group called "mug".
  */
-const MODELS: string[] = ["mug", "keyboard", "mouse", "pc_tower", "desk", "monitor_left", "monitor_right"];
+const MODELS: string[] = ["mug", "keyboard", "mouse", "pc_tower", "desk", "monitor_left", "monitor_right", "cabin"];
 
 export function loadModels(scene: THREE.Scene): void {
   const loader = new GLTFLoader();
@@ -15,7 +15,12 @@ export function loadModels(scene: THREE.Scene): void {
       (gltf) => {
         const placeholder = scene.getObjectByName(name);
         if (!placeholder) return console.warn(`No placeholder called "${name}"`);
-        gltf.scene.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+        gltf.scene.traverse((o) => {
+          o.receiveShadow = true;
+          // A custom property set in Blender, for things that glow. Objects with
+          // several materials load as a group, so look at the parent too.
+          o.castShadow = !(o.userData.noShadow || o.parent?.userData.noShadow);
+        });
         // The model is exported in the placeholder's own coordinates.
         placeholder.clear();
         placeholder.add(gltf.scene);

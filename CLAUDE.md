@@ -24,3 +24,7 @@ There are no tests or linter yet.
 ## Constraints
 
 The idea was inspired by felixrieseberg.com. Do not copy its models, textures, art or music.
+
+## Plan
+
+`docs/plan.md` holds the staged build plan and the Blender coordinates for each replaceable model. Update its checkboxes as work lands.

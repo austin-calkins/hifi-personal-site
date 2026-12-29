@@ -137,7 +137,62 @@ The terminal is in [`src/scene/terminal.ts`](../src/scene/terminal.ts), the game
 
 **Done when:** you can type `snake`, play a round and return to the room, using a keyboard or a phone.
 
-## Stage 8: Baked lighting
+## Stage 8: Work history and projects
+
+Goal: the right monitor shows what I have done at work as well as in my own time.
+
+LinkedIn asks automated visitors to sign in and does not allow scraping, so start from my own copy of the profile: **Save to PDF** on the profile page, or **Settings → Data privacy → Get a copy of your data**, which includes the positions as a CSV file. Keep that export out of the repository, since it can hold more than the site should show.
+
+- [ ] Export the LinkedIn profile and pull the work history from it: company, title, dates and highlights
+- [ ] Leave out the support position at Rocky
+- [ ] Review the wording before it goes live, with nothing confidential from an employer
+- [ ] Add the history to `index.html` as work, alongside the personal projects
+- [ ] Tabs on the right monitor that switch between **Work** and **Personal**, by click, tap or keyboard
+- [ ] The text panel follows the selected tab
+- [ ] A layout for work history that stays readable on the screen when there are many positions (a timeline, or scrolling)
+- [ ] The plain page shows both, without tabs
+- [ ] The terminal can `cat` the work history too
+
+**Done when:** a visitor can switch between work and personal projects and read all of both, on a desktop and on a phone.
+
+## Stage 9: Homelab server rack
+
+Goal: a small server rack under the lantern, on the left of the room, that opens up the homelab.
+
+Blender skills: array modifier for rails and vents, emissive status lights, reusing one server face with variations.
+
+- [ ] Write down what is in the homelab: hardware, Proxmox, the Kubernetes cluster, services, backups and networking
+- [ ] Add it to `index.html` as its own section, leaving out addresses, hostnames and anything else that helps someone get in
+- [ ] Shorten the homelab entry under personal projects so it points to the rack instead of repeating it
+- [ ] A placeholder group named `server_rack`, then a `server_rack` model to replace it, on the floor under the lantern
+- [ ] Blinking status lights, steady with reduced motion
+- [ ] Clicking or tapping the rack swings the camera round to face it and shows the details; <kbd>Esc</kbd> returns to the room
+- [ ] A **Homelab** menu button, since the left side of the room is out of view on phones
+- [ ] Check that the rack does not hide the shelf or coat hooks, or get cut off at the bottom of the home view
+- [ ] Optional: a diagram of how the pieces connect, or clicking a single server for its details
+
+**Done when:** you can reach the rack from the menu or by clicking it, read about the homelab and return, on a desktop and on a phone.
+
+## Stage 10: A polished plain page
+
+Goal: the lo-fi version looks designed on purpose. It is what visitors see without JavaScript or WebGL, and after choosing **Plain page**.
+
+It comes after stages 8 and 9 so that it styles the finished content.
+
+- [ ] A look that matches the room: the same warm colors, wood and night sky accents
+- [ ] A header with name, job title and contact links
+- [ ] Work history as a timeline, and personal projects and the homelab as cards
+- [ ] Easy navigation between sections
+- [ ] A still picture of the room, rendered from this project, with alt text and a small file size
+- [ ] All of it works with CSS and HTML alone, with no requests to other sites for fonts or assets
+- [ ] Reads well on a phone and a wide desktop screen, and prints cleanly
+- [ ] Good contrast, visible keyboard focus and a sensible heading order
+- [ ] Check it with JavaScript off, with WebGL off and through the **Plain page** button
+- [ ] The monitors and the text panel still show the content correctly after any markup changes
+
+**Done when:** you would be happy to share the plain page as your whole site.
+
+## Stage 11: Baked lighting
 
 Goal: soft shadows and warm bounced light. Start only once the models have stopped changing.
 
@@ -149,7 +204,7 @@ Goal: soft shadows and warm bounced light. Start only once the models have stopp
 
 **Done when:** the browser render is close to the Blender render, and nothing is lit twice.
 
-## Stage 9: Polish and performance
+## Stage 12: Polish and performance
 
 - [ ] Loading screen
 - [ ] Sound (fire, wind), off until the visitor turns it on
@@ -175,6 +230,7 @@ Units are metres. With glTF's default "+Y up" export, a Three.js position `(x, y
 | `desk` | centered on `0, 1.45`; 1.9 wide, 0.75 deep, top at Z `0.76` |
 | `monitor_left`, `monitor_right` | stand base at the origin, front facing -Y |
 | `cabin` | floor at Z `0`, window wall at Y `2` |
+| `server_rack` (stage 9) | on the floor under the lantern, around `-1.7, 0.9, 0`; about 0.5 wide and 0.9 tall to start, and adjust by eye |
 | `terrain` | valley floor at Z `-3`, beyond the window wall (Y above `2.4`) |
 
 The monitor screens are separate from the casings and stay in the code. Each is 0.62 × 0.35, centered at Z `0.29`, Y `-0.016`. Keep the casing's front at Y `-0.015` or further back.

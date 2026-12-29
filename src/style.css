@@ -1,7 +1,6 @@
 :root { color-scheme: dark; font-family: system-ui, sans-serif; }
 body { margin: 0; background: #14100d; color: #f1e8da; line-height: 1.6; }
 a { color: #f0b36a; }
-#content { max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem; }
 #scene { display: none; }
 
 body.has-3d { overflow: hidden; }
@@ -15,7 +14,7 @@ body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action:
   font: inherit; color: inherit; cursor: pointer;
   background: #2a2019e6; border: 1px solid #6b533c; border-radius: 6px; padding: .35rem .8rem;
 }
-#enter { position: fixed; top: 1rem; right: 1rem; }
+#enter { position: fixed; bottom: 1rem; right: 1rem; z-index: 2; }
 #enter[hidden] { display: none; }
 #panel {
   position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
@@ -28,14 +27,110 @@ body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action:
   width: max-content; max-width: calc(100vw - 2rem); box-sizing: border-box; padding: .35rem .9rem;
   background: #1c1612cc; border-radius: 6px; font-size: .9rem; text-align: center; pointer-events: none;
 }
-.meta { opacity: .7; margin-top: -1rem; }
+.meta { color: #bcae9a; margin-top: -1rem; }
 .stack { color: #7fc8ff; font-size: .9rem; }
 #panel .tabs { display: flex; gap: .5rem; }
 #panel .tabs button[aria-pressed="true"] { background: #f0b36a; color: #1c1612; }
 #panel [data-tab] > h3 { display: none; }
+#panel h3 { font-size: 1rem; }
+.contact { display: flex; flex-wrap: wrap; gap: 1rem; }
 #game { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: .5rem; }
 /* The terminal is drawn on the monitor; this field only receives what is typed.
    It sits at the top and uses 16px text, so phones neither scroll nor zoom to it. */
 #terminal { position: fixed; top: 0; left: 0; }
 #terminal input { width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
+
+/* The plain page. Its rules are scoped to #content, so the text panel, which holds
+   copies of the same elements, keeps its own look. System fonts and gradients only. */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+:focus-visible { outline: 3px solid #ffd08a; outline-offset: 2px; }
+body:not(.has-3d) {
+  /* A night sky with a few stars, fading into the dark of the cabin. */
+  background:
+    radial-gradient(1.5px 1.5px at 12% 40px, #fff9, #0000),
+    radial-gradient(1px 1px at 27% 150px, #fff8, #0000),
+    radial-gradient(1px 1px at 44% 60px, #fff6, #0000),
+    radial-gradient(1.5px 1.5px at 63% 120px, #fff8, #0000),
+    radial-gradient(1px 1px at 78% 30px, #fff9, #0000),
+    radial-gradient(1px 1px at 91% 190px, #fff7, #0000),
+    linear-gradient(#0d1830, #1a2440 14rem, #14100d 34rem) no-repeat,
+    #14100d;
+}
+#content {
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --card: #221a14;
+  --wood: #6b533c;
+  --amber: #f0b36a;
+  max-width: 62rem; margin: 0 auto; padding: 0 1.25rem 5rem;
+}
+#content :is(h1, h2, h3, h4) { font-family: var(--serif); line-height: 1.25; text-wrap: balance; }
+#content a { text-underline-offset: .2em; }
+#content header { text-align: center; padding-top: 2.5rem; }
+#content h1 { font-size: clamp(2.2rem, 7vw, 3.5rem); margin: 0; }
+#content .role { margin: .25rem 0 1rem; font-size: 1.2rem; color: var(--amber); }
+#content .contact { justify-content: center; margin: 0 0 2rem; }
+#content .contact a { padding: .35rem 1rem; border: 1px solid var(--wood); border-radius: 6px; background: #2a2019; text-decoration: none; }
+#content .contact a:hover { border-color: var(--amber); }
+#content img {
+  display: block; width: 100%; height: auto; box-sizing: border-box;
+  border: 8px solid #4a3625; border-radius: 10px; box-shadow: 0 1rem 3rem #0009;
+}
+#content nav {
+  position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.5rem;
+  margin-top: 1.5rem; padding: .6rem; background: #14100d; border-block: 1px solid var(--wood);
+}
+#content nav a { font-family: var(--serif); font-size: 1.1rem; text-decoration: none; }
+#content nav a:hover { text-decoration: underline; }
+#content section { scroll-margin-top: 4rem; padding-top: 1rem; }
+/* A log under each section's title. */
+#content h2 { font-size: 2rem; margin: 1.5rem 0 1rem; }
+#content h2::after {
+  content: ""; display: block; width: 5rem; height: 7px; margin-top: .4rem; border-radius: 4px;
+  background: linear-gradient(#a5774c, #6b4a2f 60%, #3d2a1b);
+}
+#content [data-tab] > h3 { font-size: 1.35rem; color: #9fc4ee; margin: 2rem 0 1rem; }
+#content article :is(h3, h4) { font-size: 1.2rem; color: var(--amber); margin: 0 0 .5rem; }
+#content article p, #content article ul { margin: .5rem 0 0; }
+#content article ul { padding-left: 1.2rem; }
+#content article li::marker { color: var(--amber); }
+#content .meta { color: #bcae9a; margin-top: -.25rem; font-size: .95rem; }
+#content .stack { padding-top: .25rem; }
+
+#content .timeline article { position: relative; padding: 0 0 2rem 2rem; max-width: 46rem; }
+/* The line, and a dot on it for each entry. */
+#content .timeline article::before { content: ""; position: absolute; left: 6px; top: .5rem; bottom: -.5rem; width: 2px; background: #4c628a; }
+#content .timeline article:last-child::before { display: none; }
+#content .timeline article::after { content: ""; position: absolute; left: 0; top: .35rem; width: 14px; height: 14px; border-radius: 50%; background: var(--amber); }
+
+#content .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1rem; align-content: start; }
+#content .cards > :not(article) { grid-column: 1 / -1; margin-block: 0; }
+#content section.cards > h2 { margin: 1.5rem 0 0; }
+#content .cards article {
+  padding: 1.1rem 1.25rem; background: var(--card);
+  border: 1px solid var(--wood); border-top: 4px solid #8a623f; border-radius: 8px;
+}
+
+/* Paper gets dark text on white, whichever view is showing. */
+@media print {
+  :root { color-scheme: light; }
+  body, body:not(.has-3d), body.has-3d { background: #fff; color: #000; overflow: visible; }
+  body.has-3d #content { display: block; }
+  #scene, body.has-3d #scene, #hud, #panel, #hint, #game, #enter, #terminal, #content nav { display: none !important; }
+  #content { max-width: none; padding: 0; font-size: 10.5pt; }
+  #content header { padding: 0; }
+  #content img { display: none; }
+  #content :is(h1, h2, h3, h4, p, a, li), #content .role, #content .meta, #content .stack, #content article li::marker { color: #000; }
+  #content [data-tab] > h3, #content article :is(h3, h4) { color: #000; }
+  #content .timeline article::after { background: #000; }
+  #content h2::after { background: #000; height: 2px; print-color-adjust: exact; }
+  #content .contact a { border: 0; background: none; padding: 0; }
+  /* Paper cannot be clicked, so the addresses are written out. */
+  #content .contact a::after { content: ": " attr(href); }
+  #content :is(h2, h3, h4) { break-after: avoid; }
+  #content article { break-inside: avoid; }
+  #content .cards article { background: none; border: 1px solid #999; }
+  #content .timeline article::before { background: #999; }
+  #content .timeline article::before, #content .timeline article::after { print-color-adjust: exact; }
+}

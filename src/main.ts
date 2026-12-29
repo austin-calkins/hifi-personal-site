@@ -29,6 +29,7 @@ const sections = {
   right: document.querySelector<HTMLElement>('[data-screen="right"]')!,
   rack: document.querySelector<HTMLElement>('[data-screen="rack"]')!,
 };
+const contact = document.querySelector<HTMLElement>("#content .contact")!;
 const titleOf = (side: Side) => sections[side].querySelector("h2")!.textContent!;
 
 // Without WebGL the renderer throws, and the plain HTML page stays on screen.
@@ -131,6 +132,8 @@ function start() {
   /** Copies a section into the text panel, with buttons for its tabs if it has them. */
   function fillPanel(side: Side) {
     panel.replaceChildren(...[...sections[side].children].map((c) => c.cloneNode(true)));
+    // The About panel borrows the contact links from the page's header.
+    if (sections[side].dataset.app === "terminal") panel.append(contact.cloneNode(true));
     panel.scrollTop = 0;
     const tabs = [...panel.querySelectorAll<HTMLElement>("[data-tab]")];
     if (!tabs.length) return;

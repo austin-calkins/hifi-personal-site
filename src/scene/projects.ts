@@ -1,4 +1,4 @@
-import { BAR, canvasScreen, chrome, HEIGHT, SANS, textOf, WIDTH, wrap, type Screen } from "./canvas";
+import { BAR, blocksOf, canvasScreen, chrome, HEIGHT, SANS, textOf, WIDTH, wrap, type Screen } from "./canvas";
 
 export interface Tabbed extends Screen {
   readonly tab: number;
@@ -21,7 +21,7 @@ const COLORS = { text: "#e6edf3", bullet: "#e6edf3", meta: "#8b98a8", stack: "#7
 /** Each <h4> in a tab starts an entry, holding the paragraphs and lists that follow it. */
 function entries(tab: Element): Entry[] {
   const out: Entry[] = [];
-  for (const child of tab.children) {
+  for (const child of blocksOf(tab)) {
     if (child.tagName === "H4") out.push({ name: textOf(child), blocks: [] });
     else if (child.tagName === "UL" || child.tagName === "OL")
       for (const li of child.children) out.at(-1)?.blocks.push({ text: textOf(li), kind: "bullet" });

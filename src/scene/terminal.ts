@@ -1,4 +1,4 @@
-import { BAR, canvasScreen, chrome, HEIGHT, MARGIN, MONO, SANS, textOf, WIDTH, wrap, type Screen } from "./canvas";
+import { BAR, blocksOf, canvasScreen, chrome, HEIGHT, MARGIN, MONO, SANS, textOf, WIDTH, wrap, type Screen } from "./canvas";
 import { BOARD, createSnake, type Snake } from "./snake";
 
 export interface Terminal extends Screen {
@@ -28,7 +28,8 @@ const slug = (title: string) => title.toLowerCase().replace(/\s+/g, "-");
  */
 export function createTerminal(section: HTMLElement, sections: HTMLElement[]): Terminal {
   const title = textOf(section.querySelector("h2")!);
-  const links = [...section.querySelectorAll("a")];
+  // The contact links are in the page's header.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("#content .contact a")];
   // A section with tabs is one file for each tab, such as work.txt and personal.txt.
   const files = new Map(sections.flatMap((s) => {
     const tabs = [...s.querySelectorAll<HTMLElement>("[data-tab]")];
@@ -45,14 +46,15 @@ export function createTerminal(section: HTMLElement, sections: HTMLElement[]): T
   /** The text of a section, as `cat` prints it. */
   function contents(source: HTMLElement): Line[] {
     const out: Line[] = [];
-    for (const child of source.children) {
-      if (child.tagName === "H2" || child.tagName === "H3") continue;
-      if (child.tagName === "H4") {
+    for (const child of blocksOf(source)) {
+      // The file's name already says which section or tab this is.
+      if (child.tagName === "H2" || (child.tagName === "H3" && source.hasAttribute("data-tab"))) continue;
+      if (child.tagName === "H3" || child.tagName === "H4") {
         if (out.length) out.push(line(""));
         out.push(line(textOf(child), "#9fd08a"));
       } else if (child.tagName === "UL" || child.tagName === "OL") {
         for (const li of child.children) out.push(line(`- ${textOf(li)}`));
-      } else if (!child.querySelector("a")) out.push(line(textOf(child)));
+      } else out.push(line(textOf(child)));
     }
     return out;
   }

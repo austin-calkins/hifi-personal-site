@@ -181,16 +181,16 @@ Goal: the lo-fi version looks designed on purpose. It is what visitors see witho
 
 It comes after stages 8 and 9 so that it styles the finished content.
 
-- [ ] A look that matches the room: the same warm colors, wood and night sky accents
-- [ ] A header with name, job title and contact links
-- [ ] Work history as a timeline, and personal projects and the homelab as cards
-- [ ] Easy navigation between sections
-- [ ] A still picture of the room, rendered from this project, with alt text and a small file size
-- [ ] All of it works with CSS and HTML alone, with no requests to other sites for fonts or assets
-- [ ] Reads well on a phone and a wide desktop screen, and prints cleanly
-- [ ] Good contrast, visible keyboard focus and a sensible heading order
-- [ ] Check it with JavaScript off, with WebGL off and through the **Plain page** button
-- [ ] The monitors and the text panel still show the content correctly after any markup changes
+- [x] A look that matches the room: the same warm colors, wood and night sky accents
+- [x] A header with name, job title and contact links
+- [x] Work history as a timeline, and personal projects and the homelab as cards
+- [x] Easy navigation between sections
+- [x] A still picture of the room, rendered from this project, with alt text and a small file size
+- [x] All of it works with CSS and HTML alone, with no requests to other sites for fonts or assets
+- [x] Reads well on a phone and a wide desktop screen, and prints cleanly
+- [x] Good contrast, visible keyboard focus and a sensible heading order
+- [x] Check it with JavaScript off, with WebGL off and through the **Plain page** button
+- [x] The monitors and the text panel still show the content correctly after any markup changes
 
 **Done when:** you would be happy to share the plain page as your whole site.
 
@@ -202,6 +202,7 @@ Goal: soft shadows and warm bounced light. Start only once the models have stopp
 - [ ] Bake in Cycles: moonlight, lamp and fire (the terrain already has its light painted on)
 - [ ] Write the Three.js code that applies the light maps (`lightMap` on the second UV set); the current model loader does not do this
 - [ ] Remove the live lights that the bake replaces
+- [ ] Render `public/room.webp` again, the plain page's picture of the room
 - [ ] Optional: tint the light from the screens to match what they show
 
 **Done when:** the browser render is close to the Blender render, and nothing is lit twice.

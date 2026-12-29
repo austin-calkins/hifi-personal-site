@@ -10,75 +10,109 @@
     <!-- All site content lives here. The 3D scene reads it, and it is the page shown without WebGL. -->
     <button id="enter" type="button" hidden>View the room</button>
     <main id="content">
-      <h1>Austin Calkins</h1>
+      <header>
+        <h1>Austin Calkins</h1>
+        <p class="role">Senior Software Engineer</p>
+        <p class="contact">
+          <a href="https://www.linkedin.com/in/austin-calkins-8b4b529a">LinkedIn</a>
+          <a href="https://github.com/austin-calkins">GitHub</a>
+        </p>
+        <img src="/room.webp" width="1600" height="900" loading="lazy"
+          alt="A log cabin room on a winter night: a desk with two glowing monitors and a PC under a window looking out on snowy pines and mountains, a stone fireplace to the right and a small server rack to the left." />
+      </header>
+      <nav aria-label="Sections">
+        <a href="#about">About</a>
+        <a href="#projects">Projects</a>
+        <a href="#homelab">Homelab</a>
+      </nav>
       <section id="about" data-screen="left" data-app="terminal">
         <h2>About</h2>
         <p>I'm Austin Calkins, a Senior Software Engineer and tech hobbyist.</p>
-        <p>
-          <a href="https://www.linkedin.com/in/austin-calkins-8b4b529a">LinkedIn</a> ·
-          <a href="https://github.com/austin-calkins">GitHub</a>
-        </p>
       </section>
       <section id="projects" data-screen="right" data-app="tabs">
         <h2>Projects</h2>
-        <div data-tab>
+        <div data-tab class="timeline">
           <h3>Work</h3>
-          <h4>McGraw Hill</h4>
-          <p class="meta">Senior Software Engineer · December 2024 – present</p>
-          <p>I work in Higher Education on EZTest, the assessment platform that most instructors and students using McGraw Hill products rely on to build and take online assessments. My work includes gradually modernizing the legacy platform.</p>
-          <p class="stack">Java (Spring Boot) · TypeScript (Angular) · Python for build and deployment scripts · Liquibase for database changes</p>
-          <h4>J.B. Hunt</h4>
-          <p class="meta">Software Engineer III and team lead · March 2022 – December 2024</p>
-          <p>I led a team of four engineers in the Loads program, which handles the planning and dispatching of freight. I built a driver certification warning system that alerts dispatchers when they try to plan freight for a driver who lacks the certification it requires.</p>
-          <p class="stack">Java (Spring Boot) · Kubernetes · Kafka and ActiveMQ messaging · Apache Camel</p>
-          <h4>ServiceTarget</h4>
-          <p class="meta">Full Stack Developer · January 2018 – March 2022</p>
-          <p>I built web and mobile self-service applications for enterprise consumer product and service companies, working across front end, back end and cloud operations, with an emphasis on testing and performance.</p>
-          <p class="stack">Java (Play Framework) · Angular · AWS</p>
-          <h4>Education and skills</h4>
-          <p>Bachelor's degree in Computer Science, Rocky Mountain College (2014 – 2018)</p>
-          <p>Certification: Learn Apache Kafka for Beginners</p>
-          <p class="stack">Java · Spring Boot · TypeScript · Angular · Python · Kubernetes · Kafka · Microservices</p>
+          <article>
+            <h4>McGraw Hill</h4>
+            <p class="meta">Senior Software Engineer · December 2024 – present</p>
+            <p>I work in Higher Education on EZTest, the assessment platform that most instructors and students using McGraw Hill products rely on to build and take online assessments. My work includes gradually modernizing the legacy platform.</p>
+            <p class="stack">Java (Spring Boot) · TypeScript (Angular) · Python for build and deployment scripts · Liquibase for database changes</p>
+          </article>
+          <article>
+            <h4>J.B. Hunt</h4>
+            <p class="meta">Software Engineer III and team lead · March 2022 – December 2024</p>
+            <p>I led a team of four engineers in the Loads program, which handles the planning and dispatching of freight. I built a driver certification warning system that alerts dispatchers when they try to plan freight for a driver who lacks the certification it requires.</p>
+            <p class="stack">Java (Spring Boot) · Kubernetes · Kafka and ActiveMQ messaging · Apache Camel</p>
+          </article>
+          <article>
+            <h4>ServiceTarget</h4>
+            <p class="meta">Full Stack Developer · January 2018 – March 2022</p>
+            <p>I built web and mobile self-service applications for enterprise consumer product and service companies, working across front end, back end and cloud operations, with an emphasis on testing and performance.</p>
+            <p class="stack">Java (Play Framework) · Angular · AWS</p>
+          </article>
+          <article>
+            <h4>Education and skills</h4>
+            <p>Bachelor's degree in Computer Science, Rocky Mountain College (2014 – 2018)</p>
+            <p>Certification: Learn Apache Kafka for Beginners</p>
+            <p class="stack">Java · Spring Boot · TypeScript · Angular · Python · Kubernetes · Kafka · Microservices</p>
+          </article>
         </div>
-        <div data-tab>
+        <div data-tab class="cards">
           <h3>Personal</h3>
-          <h4>This site</h4>
-          <p>A place to experiment with using AI and Blender to build more advanced website features.</p>
-          <p class="stack">TypeScript · Three.js · Vite · Blender</p>
-          <h4>Homelab</h4>
-          <p>Where I self-host and experiment. It has its own section, Homelab.</p>
-          <p class="stack">Proxmox · Kubernetes · TrueNAS · Nginx</p>
+          <article>
+            <h4>This site</h4>
+            <p>A place to experiment with using AI and Blender to build more advanced website features.</p>
+            <p class="stack">TypeScript · Three.js · Vite · Blender</p>
+          </article>
+          <article>
+            <h4>Homelab</h4>
+            <p>Where I self-host and experiment. It has its own section, Homelab.</p>
+            <p class="stack">Proxmox · Kubernetes · TrueNAS · Nginx</p>
+          </article>
         </div>
       </section>
-      <section id="homelab" data-screen="rack">
+      <section id="homelab" data-screen="rack" class="cards">
         <h2>Homelab</h2>
         <p>A homelab I maintain for self-hosting and experimentation.</p>
-        <h4>Hardware</h4>
-        <ul>
-          <li>Dell PowerEdge R720 as the main server</li>
-          <li>NetApp DS4246 disk shelf</li>
-          <li>24-port network switch</li>
-          <li>Rack-mounted UPS</li>
-        </ul>
-        <h4>Virtualization and storage</h4>
-        <p>Proxmox runs on the main server, with TrueNAS virtualized on it as the NAS. It also hosts game servers and general experiments.</p>
-        <h4>Kubernetes</h4>
-        <p>My own three-node cluster, with each node in its own VM on Proxmox.</p>
-        <h4>Hosting and automation</h4>
-        <ul>
-          <li>All of my personal sites, self-hosted</li>
-          <li>Nginx as a reverse proxy</li>
-          <li>n8n for AI workflows</li>
-          <li>Uptime Kuma for monitoring, with custom webhooks that notify Discord</li>
-        </ul>
-        <h4>Media and files</h4>
-        <ul>
-          <li>Plex for media</li>
-          <li>Immich for photos</li>
-          <li>Nextcloud for documents</li>
-        </ul>
-        <h4>Networking</h4>
-        <p>Ubiquiti access points, managed by a UniFi controller I host. IoT devices are on their own VLAN.</p>
+        <article>
+          <h3>Hardware</h3>
+          <ul>
+            <li>Dell PowerEdge R720 as the main server</li>
+            <li>NetApp DS4246 disk shelf</li>
+            <li>24-port network switch</li>
+            <li>Rack-mounted UPS</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Virtualization and storage</h3>
+          <p>Proxmox runs on the main server, with TrueNAS virtualized on it as the NAS. It also hosts game servers and general experiments.</p>
+        </article>
+        <article>
+          <h3>Kubernetes</h3>
+          <p>My own three-node cluster, with each node in its own VM on Proxmox.</p>
+        </article>
+        <article>
+          <h3>Hosting and automation</h3>
+          <ul>
+            <li>All of my personal sites, self-hosted</li>
+            <li>Nginx as a reverse proxy</li>
+            <li>n8n for AI workflows</li>
+            <li>Uptime Kuma for monitoring, with custom webhooks that notify Discord</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Media and files</h3>
+          <ul>
+            <li>Plex for media</li>
+            <li>Immich for photos</li>
+            <li>Nextcloud for documents</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Networking</h3>
+          <p>Ubiquiti access points, managed by a UniFi controller I host. IoT devices are on their own VLAN.</p>
+        </article>
       </section>
     </main>
 

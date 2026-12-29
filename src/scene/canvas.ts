@@ -46,6 +46,10 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, width: number)
   return lines;
 }
 
+/** The headings, paragraphs and lists of a section or tab, including those grouped in an <article>. */
+export const blocksOf = (element: Element): Element[] =>
+  [...element.children].flatMap((child) => (child.tagName === "ARTICLE" ? [...child.children] : [child]));
+
 /** The background and title bar shared by both screens. */
 export function chrome(ctx: CanvasRenderingContext2D, title: string, background: string) {
   ctx.fillStyle = background;

@@ -9,6 +9,7 @@ type Side = "left" | "right";
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 const hud = document.querySelector<HTMLElement>("#hud")!;
 const panel = document.querySelector<HTMLElement>("#panel")!;
+const enter = document.querySelector<HTMLButtonElement>("#enter")!;
 const sections = {
   left: document.querySelector<HTMLElement>('[data-screen="left"]')!,
   right: document.querySelector<HTMLElement>('[data-screen="right"]')!,
@@ -21,7 +22,6 @@ function start() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  document.body.classList.add("has-3d");
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#5b6f99");
@@ -87,7 +87,8 @@ function start() {
   button("Room", () => focus(null));
   button(titleOf("left"), () => focus("left"));
   button(titleOf("right"), () => focus("right"));
-  hud.hidden = false;
+  button("Plain page", () => show3d(false));
+  enter.addEventListener("click", () => show3d(true));
   addEventListener("keydown", (e) => { if (e.key === "Escape") focus(null); });
 
   const raycaster = new THREE.Raycaster();
@@ -113,7 +114,7 @@ function start() {
 
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const timer = new THREE.Timer();
-  renderer.setAnimationLoop((now) => {
+  function frame(now: number) {
     timer.update(now);
     const dt = Math.min(timer.getDelta(), 0.05);
     const ease = reducedMotion ? 1 : 1 - Math.exp(-5 * dt);
@@ -126,7 +127,17 @@ function start() {
       fire.intensity = 5 + Math.sin(t * 9) * 0.6 + Math.sin(t * 23) * 0.4;
     }
     renderer.render(scene, camera);
-  });
+  }
+
+  // Switches between the room and the plain page. The room does not render while hidden.
+  function show3d(on: boolean) {
+    document.body.classList.toggle("has-3d", on);
+    hud.hidden = !on;
+    enter.hidden = on;
+    focus(null);
+    renderer.setAnimationLoop(on ? frame : null);
+  }
+  show3d(true);
 }
 
 try {

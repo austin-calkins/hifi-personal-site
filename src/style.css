@@ -1,0 +1,22 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; }
+body { margin: 0; background: #14100d; color: #f1e8da; line-height: 1.6; }
+a { color: #f0b36a; }
+#content { max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem; }
+#scene { display: none; }
+
+body.has-3d { overflow: hidden; }
+body.has-3d #content { display: none; }
+body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action: none; }
+
+#hud { position: fixed; top: 1rem; left: 1rem; display: flex; gap: .5rem; }
+#hud[hidden], #panel[hidden] { display: none; }
+#hud button {
+  font: inherit; color: inherit; cursor: pointer;
+  background: #2a2019e6; border: 1px solid #6b533c; border-radius: 6px; padding: .35rem .8rem;
+}
+#panel {
+  position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
+  width: min(36rem, calc(100vw - 2rem)); max-height: 40dvh; overflow: auto;
+  box-sizing: border-box; padding: 0 1.25rem; background: #1c1612f2;
+  border: 1px solid #6b533c; border-radius: 10px;
+}

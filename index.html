@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Cabin</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- All site content lives here. The 3D scene reads it, and it is the page shown without WebGL. -->
+    <main id="content">
+      <h1>Your Name</h1>
+      <section id="about" data-screen="left">
+        <h2>About</h2>
+        <p>Write a short introduction here.</p>
+      </section>
+      <section id="projects" data-screen="right">
+        <h2>Projects</h2>
+        <ul>
+          <li>First project: what it does and why you built it.</li>
+          <li>Second project.</li>
+        </ul>
+      </section>
+    </main>
+
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <nav id="hud" hidden></nav>
+    <article id="panel" hidden></article>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

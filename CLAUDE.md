@@ -1,0 +1,26 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+A personal portfolio site presented as a 3D room: a Montana log cabin in winter, a dual-monitor gaming PC, and mountains through the window. Vite, TypeScript and Three.js, with no UI framework. The owner knows JavaScript/TypeScript and is learning Blender.
+
+## Commands
+
+- `npm run dev` – development server
+- `npm run typecheck` – type check only
+- `npm run build` – type check, then build to `dist/`
+- `npm run preview` – serve the built site
+
+There are no tests or linter yet.
+
+## Architecture
+
+- **Content lives in `index.html`.** Each `<section data-screen="left|right">` is both the plain page (shown without JavaScript or WebGL) and the source for a monitor: its `<h2>` is drawn on the screen and its children are copied into the overlay panel. Edit content there, not in TypeScript.
+- **`src/main.ts`** owns the renderer, lights, camera and input. Navigation moves a camera goal that the animation loop eases towards. The `has-3d` class on `<body>` switches between the plain page and the scene.
+- **`src/scene/`** builds the room from primitive placeholders. Units are metres, Y is up, and the window wall is at `z = -2`.
+- **Blender models replace placeholders by name.** Add the name to `MODELS` in `src/scene/models.ts` and put `<name>.glb` in `public/models/`. The model is loaded into the placeholder group's coordinate space. Monitor screens are deliberately outside the replaceable groups because clicking and camera focus depend on them.
+- Animation (snow, fire flicker, camera easing) respects `prefers-reduced-motion`.
+
+## Constraints
+
+The idea was inspired by felixrieseberg.com. Do not copy its models, textures, art or music.

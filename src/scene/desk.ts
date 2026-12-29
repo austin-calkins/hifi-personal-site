@@ -3,23 +3,7 @@ import { box, mat } from "./materials";
 
 export const SCREEN = { width: 0.62, height: 0.35 };
 
-function screenTexture(title: string): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 578;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#101c2c";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#f0b36a";
-  ctx.font = "600 110px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(title, 512, 320);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-function monitor(title: string) {
+function monitor(texture: THREE.Texture) {
   // The casing and stand. The screen stays out of it, so a model can replace the casing.
   const group = new THREE.Group();
   const plastic = mat("#17171a", 0.5);
@@ -28,14 +12,14 @@ function monitor(title: string) {
   group.add(box(0.22, 0.015, 0.16, plastic, 0, 0.008, -0.02));
   const screen = new THREE.Mesh(
     new THREE.PlaneGeometry(SCREEN.width, SCREEN.height),
-    new THREE.MeshBasicMaterial({ map: screenTexture(title), toneMapped: false }),
+    new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
   );
   screen.position.set(0, 0.29, 0.016);
   return { body: group, screen };
 }
 
 /** Desk, two monitors and a tower PC. Each item is a named group so a Blender model can replace it. */
-export function createDesk(titles: { left: string; right: string }) {
+export function createDesk(textures: { left: THREE.Texture; right: THREE.Texture }) {
   const group = new THREE.Group();
   const named = (name: string, ...children: THREE.Object3D[]) => {
     const g = new THREE.Group();
@@ -53,8 +37,8 @@ export function createDesk(titles: { left: string; right: string }) {
     ...[-0.9, 0.9].flatMap((x) => [-1.76, -1.14].map((z) => box(0.07, top - 0.05, 0.07, wood, x, (top - 0.05) / 2, z))),
   );
 
-  const left = monitor(titles.left);
-  const right = monitor(titles.right);
+  const left = monitor(textures.left);
+  const right = monitor(textures.right);
   for (const [name, m, s] of [["monitor_left", left, -1], ["monitor_right", right, 1]] as const) {
     m.body.name = name;
     const holder = new THREE.Group();

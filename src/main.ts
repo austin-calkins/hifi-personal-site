@@ -3,6 +3,7 @@ import { createCabin } from "./scene/cabin";
 import { createDesk, SCREEN } from "./scene/desk";
 import { loadModels } from "./scene/models";
 import { createOutdoors } from "./scene/outdoors";
+import { createScreen } from "./scene/screens";
 
 type Side = "left" | "right";
 
@@ -28,7 +29,8 @@ function start() {
   scene.fog = new THREE.Fog("#5b6f99", 20, 90);
 
   const outdoors = createOutdoors();
-  const desk = createDesk({ left: titleOf("left"), right: titleOf("right") });
+  const screens = { left: createScreen(sections.left), right: createScreen(sections.right) };
+  const desk = createDesk({ left: screens.left.texture, right: screens.right.texture });
   scene.add(createCabin(), outdoors.group, desk.group);
   loadModels(scene);
 
@@ -63,11 +65,19 @@ function start() {
     screen.getWorldPosition(goal.target);
     const normal = screen.getWorldDirection(new THREE.Vector3());
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const distance = 1.55 * Math.max(SCREEN.height / 2 / tan, SCREEN.width / 2 / (tan * camera.aspect));
+    // Fit the screen into the space between the menu and the text panel.
+    const top = hud.getBoundingClientRect().bottom + 12;
+    const bottom = panel.getBoundingClientRect().top - 12;
+    const free = Math.max(0.25, (bottom - top) / innerHeight);
+    const distance = 1.08 * Math.max(
+      SCREEN.height / 2 / (tan * free),
+      SCREEN.width / 2 / (tan * camera.aspect),
+    );
     goal.position.copy(goal.target).addScaledVector(normal, distance);
-    // Look slightly below the screen so it sits above the text panel.
-    goal.target.y -= distance * tan * 0.25;
-    goal.position.y -= distance * tan * 0.25;
+    // Look below the screen's middle, so it lands in the middle of that space.
+    const shift = (1 - (top + bottom) / innerHeight) * distance * tan;
+    goal.target.y -= shift;
+    goal.position.y -= shift;
   }
 
   function focus(side: Side | null) {
@@ -113,6 +123,7 @@ function start() {
   camera.position.copy(goal.position);
 
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reducedMotion) Object.values(screens).forEach((screen) => screen.finish());
   const timer = new THREE.Timer();
   function frame(now: number) {
     timer.update(now);
@@ -123,6 +134,8 @@ function start() {
     camera.lookAt(target);
     if (!reducedMotion) {
       outdoors.update(dt);
+      screens.left.update(dt);
+      screens.right.update(dt);
       const t = timer.getElapsed();
       fire.intensity = 5 + Math.sin(t * 9) * 0.6 + Math.sin(t * 23) * 0.4;
     }

@@ -1,0 +1,19 @@
+// Development environment. The production image is built by ../Dockerfile.
+{
+  "name": "hifi-personal-site",
+  // Keep the Node major version in step with the Dockerfile's build stage.
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
+  // node_modules lives in its own volume, so the container and host never share installed packages.
+  "mounts": [
+    "source=${localWorkspaceFolderBasename}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
+  ],
+  // A new volume belongs to root; hand it to the container user before installing.
+  "postCreateCommand": "sudo chown node:node node_modules && npm ci",
+  // 5173 is `npm run dev`, 4173 is `npm run preview`.
+  "forwardPorts": [5173, 4173],
+  "portsAttributes": {
+    "5173": { "label": "Dev server", "onAutoForward": "openBrowser" },
+    "4173": { "label": "Preview" }
+  },
+  "remoteUser": "node"
+}

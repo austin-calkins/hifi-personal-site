@@ -4,3 +4,4 @@ dist
 docs
 *.blend
 *.blend1
+.devcontainer

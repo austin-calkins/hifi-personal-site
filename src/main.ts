@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createCabin, WALL_Z, WINDOW } from "./scene/cabin";
 import { createDesk, SCREEN } from "./scene/desk";
+import { createFire } from "./scene/fire";
 import { loadModels } from "./scene/models";
 import { createOutdoors } from "./scene/outdoors";
 import { createScreen } from "./scene/screens";
@@ -38,7 +39,8 @@ function start() {
   const screens = { left: createScreen(sections.left), right: createScreen(sections.right) };
   const desk = createDesk({ left: screens.left.texture, right: screens.right.texture });
   scene.add(createCabin(), outdoors.group, desk.group);
-  loadModels(scene, renderer.capabilities.getMaxAnisotropy());
+  const hearth = createFire();
+  loadModels(scene, renderer.capabilities.getMaxAnisotropy(), hearth);
 
   scene.add(new THREE.HemisphereLight("#a9bde6", "#2a1c12", 0.9));
   const moon = new THREE.DirectionalLight("#bfd0ff", 1.2);
@@ -194,7 +196,6 @@ function start() {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reducedMotion) Object.values(screens).forEach((screen) => screen.finish());
   const timer = new THREE.Timer();
-  let flames: THREE.Object3D | undefined;
   function frame(now: number) {
     timer.update(now);
     const dt = Math.min(timer.getDelta(), 0.05);
@@ -206,12 +207,7 @@ function start() {
       outdoors.update(dt);
       screens.left.update(dt);
       screens.right.update(dt);
-      const t = timer.getElapsed();
-      const flicker = Math.sin(t * 9) * 0.6 + Math.sin(t * 23) * 0.4;
-      fire.intensity = FIRE + flicker * 0.5;
-      // Part of the cabin model, so it is missing until that has loaded.
-      flames ??= scene.getObjectByName("flames");
-      flames?.scale.set(1, 1 + flicker * 0.15, 1);
+      fire.intensity = FIRE + hearth.update(dt) * 0.6;
     }
     renderer.render(scene, camera);
   }

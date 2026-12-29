@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { createFire } from "./fire";
 import { dressTerrain } from "./outdoors";
 
 /**
@@ -8,7 +9,7 @@ import { dressTerrain } from "./outdoors";
  */
 const MODELS: string[] = ["mug", "keyboard", "mouse", "pc_tower", "desk", "monitor_left", "monitor_right", "cabin", "terrain"];
 
-export function loadModels(scene: THREE.Scene, anisotropy: number): void {
+export function loadModels(scene: THREE.Scene, anisotropy: number, fire: ReturnType<typeof createFire>): void {
   const loader = new GLTFLoader();
   for (const name of MODELS) {
     loader.load(
@@ -29,6 +30,14 @@ export function loadModels(scene: THREE.Scene, anisotropy: number): void {
         });
         // The view outside is painted and instanced, so it has materials of its own.
         if (name === "terrain") dressTerrain(gltf.scene, anisotropy);
+        // The fire is animated in code. It goes in with the fireplace, in place of
+        // the model's solid flames.
+        if (name === "cabin") {
+          gltf.scene.getObjectByName("flames")?.removeFromParent();
+          const logs = gltf.scene.getObjectByName("fire_logs");
+          if (logs instanceof THREE.Mesh) logs.material = fire.logMaterial;
+          gltf.scene.add(fire.group);
+        }
         // The model is exported in the placeholder's own coordinates.
         placeholder.clear();
         placeholder.add(gltf.scene);

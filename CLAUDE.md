@@ -19,6 +19,7 @@ There are no tests or linter yet.
 - **`src/main.ts`** owns the renderer, lights, camera and input. Navigation moves a camera goal that the animation loop eases towards. The `has-3d` class on `<body>` switches between the plain page and the scene.
 - **`src/scene/`** builds the room from primitive placeholders. Units are metres, Y is up, and the window wall is at `z = -2`.
 - **Blender models replace placeholders by name.** Add the name to `MODELS` in `src/scene/models.ts` and put `<name>.glb` in `public/models/`. The model is loaded into the placeholder group's coordinate space. Monitor screens are deliberately outside the replaceable groups because clicking and camera focus depend on them.
+- The fire (flames, embers, sparks, glowing logs) is code in `src/scene/fire.ts`, added to the `cabin` model when it loads.
 - Animation (snow, fire flicker, camera easing) respects `prefers-reduced-motion`.
 
 ## Constraints

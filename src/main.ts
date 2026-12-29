@@ -6,10 +6,11 @@ import { createFire } from "./scene/fire";
 import { loadModels } from "./scene/models";
 import { createOutdoors } from "./scene/outdoors";
 import type { Tabbed } from "./scene/projects";
+import { createRack, RACK } from "./scene/rack";
 import { createScreen, isTabbed, isTerminal } from "./scene/screens";
 import type { Terminal } from "./scene/terminal";
 
-type Side = "left" | "right";
+type Side = "left" | "right" | "rack";
 type View = Side | "window";
 
 const FIRE = 2.5; // brightness of the fire light
@@ -26,6 +27,7 @@ const gameBar = document.querySelector<HTMLElement>("#game")!;
 const sections = {
   left: document.querySelector<HTMLElement>('[data-screen="left"]')!,
   right: document.querySelector<HTMLElement>('[data-screen="right"]')!,
+  rack: document.querySelector<HTMLElement>('[data-screen="rack"]')!,
 };
 const titleOf = (side: Side) => sections[side].querySelector("h2")!.textContent!;
 
@@ -46,7 +48,8 @@ function start() {
   const tabbedSide = (["left", "right"] as const).find((side) => isTabbed(screens[side]));
   const tabbed = tabbedSide && (screens[tabbedSide] as Tabbed);
   const desk = createDesk({ left: screens.left.texture, right: screens.right.texture });
-  scene.add(createCabin(), outdoors.group, desk.group);
+  const rack = createRack();
+  scene.add(createCabin(), outdoors.group, desk.group, rack.group);
   const hearth = createFire();
   loadModels(scene, renderer.capabilities.getMaxAnisotropy(), hearth);
 
@@ -92,11 +95,11 @@ function start() {
       goal.target.copy(home.target);
       return;
     }
-    const screen = desk.screens[focused];
-    screen.getWorldPosition(goal.target);
-    const normal = screen.getWorldDirection(new THREE.Vector3());
+    const [subject, size] = focused === "rack" ? [rack.front, RACK] : [desk.screens[focused], SCREEN];
+    subject.getWorldPosition(goal.target);
+    const normal = subject.getWorldDirection(new THREE.Vector3());
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    // Fit the screen into the space between the menu and whatever is along the bottom:
+    // Fit the screen or rack into the space between the menu and whatever is along the bottom:
     // the text panel, the game's buttons or a phone's keyboard.
     const top = hud.getBoundingClientRect().bottom + 12;
     const covers = [panel, gameBar].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect().top);
@@ -104,11 +107,11 @@ function start() {
     const bottom = Math.min(innerHeight, ...covers) - 12;
     const free = Math.max(0.15, (bottom - top) / innerHeight);
     const distance = 1.08 * Math.max(
-      SCREEN.height / 2 / (tan * free),
-      SCREEN.width / 2 / (tan * camera.aspect),
+      size.height / 2 / (tan * free),
+      size.width / 2 / (tan * camera.aspect),
     );
     goal.position.copy(goal.target).addScaledVector(normal, distance);
-    // Look below the screen's middle, so it lands in the middle of that space.
+    // Look below its middle, so it lands in the middle of that space.
     const shift = (1 - (top + bottom) / innerHeight) * distance * tan;
     goal.target.y -= shift;
     goal.position.y -= shift;
@@ -183,6 +186,7 @@ function start() {
   button("Window", () => focus("window"));
   button(titleOf("left"), () => focus("left"));
   button(titleOf("right"), () => focus("right"));
+  button(titleOf("rack"), () => focus("rack"));
   button("Plain page", () => show3d(false));
   const keyboardButton = button("Keyboard", () => input?.openKeyboard());
   keyboardButton.hidden = true;
@@ -211,16 +215,17 @@ function start() {
   glass.updateMatrixWorld();
 
   const raycaster = new THREE.Raycaster();
-  /** What a click here would look at. The desk and what is on it hide the window. */
+  /** What is under the pointer. The desk and what is on it hide the window. */
   const hitAt = (e: MouseEvent) => {
     const pointer = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    return raycaster.intersectObjects([desk.group, glass])[0];
+    return raycaster.intersectObjects([desk.group, rack.group, glass])[0];
   };
   const viewAt = (e: MouseEvent): View | null => {
     const hit = hitAt(e)?.object;
     if (hit === desk.screens.left) return "left";
     if (hit === desk.screens.right) return "right";
+    if (hit && rack.group.getObjectById(hit.id)) return "rack";
     return hit === glass ? "window" : null;
   };
 
@@ -306,6 +311,7 @@ function start() {
     if (!reducedMotion) {
       outdoors.update(dt);
       fire.intensity = FIRE + hearth.update(dt) * 0.6;
+      rack.update(dt);
     }
     // Still updated with reduced motion, for a game the visitor chose to start.
     screens.left.update(dt);

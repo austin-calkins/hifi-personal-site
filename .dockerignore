@@ -2,6 +2,7 @@
 node_modules
 dist
 docs
+blender
 *.blend
 *.blend1
 .devcontainer

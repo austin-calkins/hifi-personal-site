@@ -119,19 +119,21 @@ Blender skills: sculpting or erosion for terrain, modeling a few tree variants, 
 
 ## Stage 7: Interactive monitor
 
-Goal: the left monitor's terminal takes commands, with a snake game hidden in it.
+Goal: the left monitor's terminal takes commands, with a snake game in it.
 
 Skills: keyboard and touch input, a game loop drawn to a canvas.
 
-- [ ] After the typed introduction, leave a prompt that accepts input while the left monitor is focused
-- [ ] A few commands, such as `help`, `ls`, `cat about.txt` and `clear`, reading their text from `index.html`
-- [ ] A hidden `snake` command that `help` does not list, perhaps with a small clue somewhere
-- [ ] Playable snake on the screen: arrow keys or WASD, score, game over, restart and quit
-- [ ] Keys go to the terminal or game while it has focus; <kbd>Esc</kbd> quits the game first, then leaves the monitor
-- [ ] Touch support: a way to open the on-screen keyboard, and swipes to steer
-- [ ] Keep the screen and text panel from covering each other while playing, especially on phones
-- [ ] With reduced motion, the game still runs, since the visitor chose to start it
-- [ ] The plain page is unchanged
+The terminal is in [`src/scene/terminal.ts`](../src/scene/terminal.ts), the game in [`src/scene/snake.ts`](../src/scene/snake.ts), and keys, taps and swipes in [`src/input.ts`](../src/input.ts). `help` lists `snake`. Touch has been tried only in an emulated phone, so check the keyboard and swipes on a real one.
+
+- [x] After the typed introduction, leave a prompt that accepts input while the left monitor is focused
+- [x] A few commands, such as `help`, `ls`, `cat about.txt` and `clear`, reading their text from `index.html`
+- [x] A `snake` command, listed by `help`
+- [x] Playable snake on the screen: arrow keys or WASD, score, game over, restart and quit
+- [x] Keys go to the terminal or game while it has focus; <kbd>Esc</kbd> quits the game first, then leaves the monitor
+- [x] Touch support: a way to open the on-screen keyboard, and swipes to steer
+- [x] Keep the screen and text panel from covering each other while playing, especially on phones
+- [x] With reduced motion, the game still runs, since the visitor chose to start it
+- [x] The plain page is unchanged
 
 **Done when:** you can type `snake`, play a round and return to the room, using a keyboard or a phone.
 

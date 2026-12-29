@@ -1,10 +1,12 @@
 import * as THREE from "three";
+import { createTerminalInput } from "./input";
 import { createCabin, WALL_Z, WINDOW } from "./scene/cabin";
 import { createDesk, SCREEN } from "./scene/desk";
 import { createFire } from "./scene/fire";
 import { loadModels } from "./scene/models";
 import { createOutdoors } from "./scene/outdoors";
-import { createScreen } from "./scene/screens";
+import { createScreen, isTerminal } from "./scene/screens";
+import type { Terminal } from "./scene/terminal";
 
 type Side = "left" | "right";
 type View = Side | "window";
@@ -19,6 +21,7 @@ const hud = document.querySelector<HTMLElement>("#hud")!;
 const panel = document.querySelector<HTMLElement>("#panel")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
 const enter = document.querySelector<HTMLButtonElement>("#enter")!;
+const gameBar = document.querySelector<HTMLElement>("#game")!;
 const sections = {
   left: document.querySelector<HTMLElement>('[data-screen="left"]')!,
   right: document.querySelector<HTMLElement>('[data-screen="right"]')!,
@@ -36,7 +39,9 @@ function start() {
   scene.fog = new THREE.Fog("#5b6f99", 20, 90);
 
   const outdoors = createOutdoors();
-  const screens = { left: createScreen(sections.left), right: createScreen(sections.right) };
+  const all = Object.values(sections);
+  const screens = { left: createScreen(sections.left, all), right: createScreen(sections.right, all) };
+  const terminalSide = (["left", "right"] as const).find((side) => isTerminal(screens[side]));
   const desk = createDesk({ left: screens.left.texture, right: screens.right.texture });
   scene.add(createCabin(), outdoors.group, desk.group);
   const hearth = createFire();
@@ -88,10 +93,13 @@ function start() {
     screen.getWorldPosition(goal.target);
     const normal = screen.getWorldDirection(new THREE.Vector3());
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    // Fit the screen into the space between the menu and the text panel.
+    // Fit the screen into the space between the menu and whatever is along the bottom:
+    // the text panel, the game's buttons or a phone's keyboard.
     const top = hud.getBoundingClientRect().bottom + 12;
-    const bottom = panel.getBoundingClientRect().top - 12;
-    const free = Math.max(0.25, (bottom - top) / innerHeight);
+    const covers = [panel, gameBar].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect().top);
+    if (input?.keyboardUp()) covers.push(visualViewport!.offsetTop + visualViewport!.height);
+    const bottom = Math.min(innerHeight, ...covers) - 12;
+    const free = Math.max(0.15, (bottom - top) / innerHeight);
     const distance = 1.08 * Math.max(
       SCREEN.height / 2 / (tan * free),
       SCREEN.width / 2 / (tan * camera.aspect),
@@ -103,15 +111,27 @@ function start() {
     goal.position.y -= shift;
   }
 
+  /** Shows what belongs with the current view, then moves the camera to fit. */
+  function arrange() {
+    const onTerminal = !!input && focused === terminalSide;
+    const playing = onTerminal && !!terminal!.game;
+    const side = focused === "window" ? null : focused;
+    panel.hidden = !side || playing || (onTerminal && input!.keyboardUp());
+    gameBar.hidden = !playing;
+    keyboardButton.hidden = !(onTerminal && input!.touch) || playing;
+    aim();
+  }
+
   function focus(view: View | null) {
+    if (view !== terminalSide) input?.leave();
     focused = view;
     look.yaw = look.pitch = 0;
     const side = view === "window" ? null : view;
     hint.hidden = view !== "window";
     canvas.style.cursor = view === "window" ? "grab" : "default";
-    panel.hidden = !side;
     if (side) panel.replaceChildren(...[...sections[side].children].map((c) => c.cloneNode(true)));
-    aim();
+    if (input && view === terminalSide) input.enter();
+    arrange();
   }
 
   const button = (label: string, onClick: () => void) => {
@@ -120,19 +140,25 @@ function start() {
     b.textContent = label;
     b.addEventListener("click", onClick);
     hud.append(b);
+    return b;
   };
   button("Room", () => focus(null));
   button("Window", () => focus("window"));
   button(titleOf("left"), () => focus("left"));
   button(titleOf("right"), () => focus("right"));
   button("Plain page", () => show3d(false));
+  const keyboardButton = button("Keyboard", () => input?.openKeyboard());
+  keyboardButton.hidden = true;
   enter.addEventListener("click", () => show3d(true));
   const arrows: Record<string, [number, number]> = {
     ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.07], ArrowDown: [0, -0.07],
   };
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape") focus(null);
-    else if (focused === "window" && e.key in arrows) turn(...arrows[e.key]);
+    // Escape quits a game first, and then leaves the monitor.
+    if (e.key === "Escape") {
+      if (!input?.stop()) focus(null);
+    } else if (focused === "window" && e.key in arrows) turn(...arrows[e.key]);
+    else if (focused === terminalSide) input?.key(e);
   });
 
   // An unseen pane over the window opening, only for clicking.
@@ -178,9 +204,21 @@ function start() {
     drag = null;
     if (focused === "window") canvas.style.cursor = "grab";
   });
+  const terminal = terminalSide && (screens[terminalSide] as Terminal);
+  const input = terminal && createTerminalInput(terminal, canvas, {
+    active: () => focused === terminalSide,
+    onChange: () => arrange(),
+  });
+  document.querySelector("#restart")!.addEventListener("click", () => input?.restart());
+  document.querySelector("#quit")!.addEventListener("click", () => input?.stop());
+  visualViewport?.addEventListener("resize", () => arrange());
+
   canvas.addEventListener("click", (e) => {
     // In the window view, clicks do nothing; Escape and the menu leave it.
-    if (focused !== "window" && dragged < 5) focus(viewAt(e));
+    if (focused === "window") return;
+    const view = viewAt(e);
+    if (input && focused === terminalSide && input.click(view === terminalSide)) return;
+    if (dragged < 5) focus(view);
   });
 
   function resize() {
@@ -205,10 +243,11 @@ function start() {
     camera.lookAt(target);
     if (!reducedMotion) {
       outdoors.update(dt);
-      screens.left.update(dt);
-      screens.right.update(dt);
       fire.intensity = FIRE + hearth.update(dt) * 0.6;
     }
+    // Still updated with reduced motion, for a game the visitor chose to start.
+    screens.left.update(dt);
+    screens.right.update(dt);
     renderer.render(scene, camera);
   }
 

@@ -10,8 +10,8 @@ body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action:
 
 #hud { position: fixed; top: 1rem; left: 1rem; right: 1rem; display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; pointer-events: none; }
 #hud button { pointer-events: auto; }
-#hud[hidden], #panel[hidden], #hint[hidden], body:not(.has-3d) #hint { display: none; }
-#hud button, #enter {
+#hud[hidden], #hud button[hidden], #panel[hidden], #game[hidden], #hint[hidden], body:not(.has-3d) #hint { display: none; }
+#hud button, #game button, #enter {
   font: inherit; color: inherit; cursor: pointer;
   background: #2a2019e6; border: 1px solid #6b533c; border-radius: 6px; padding: .35rem .8rem;
 }
@@ -28,3 +28,9 @@ body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action:
   width: max-content; max-width: calc(100vw - 2rem); box-sizing: border-box; padding: .35rem .9rem;
   background: #1c1612cc; border-radius: 6px; font-size: .9rem; text-align: center; pointer-events: none;
 }
+#game { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: .5rem; }
+/* The terminal is drawn on the monitor; this field only receives what is typed.
+   It sits at the top and uses 16px text, so phones neither scroll nor zoom to it. */
+#terminal { position: fixed; top: 0; left: 0; }
+#terminal input { width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }

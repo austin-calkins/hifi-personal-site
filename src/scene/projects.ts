@@ -5,8 +5,10 @@ export interface Tabbed extends Screen {
   select(tab: number): void;
   /** Moves down (positive) or up through a tab that is longer than the screen. */
   scroll(pixels: number): void;
-  /** Handles a click at a point on the screen, given as texture coordinates. */
-  click(u: number, v: number): void;
+  /** Scrolls the current tab to one of its entries. */
+  reveal(entry: number): void;
+  /** The tab at a point on the screen, given as texture coordinates, if there is one there. */
+  tabAt(u: number, v: number): number | null;
 }
 
 type Block = { text: string; kind: "text" | "bullet" | "meta" | "stack" };
@@ -58,7 +60,7 @@ function write(
   return bottom - y;
 }
 
-/** Entries down a line, scrolled by `offset`. Returns how far it can scroll. */
+/** Entries down a line, scrolled by `offset`. Returns how far it can scroll, and how far to each entry. */
 function timeline(ctx: CanvasRenderingContext2D, list: Entry[], offset: number) {
   const size = 30;
   const x = 110;
@@ -68,7 +70,9 @@ function timeline(ctx: CanvasRenderingContext2D, list: Entry[], offset: number) 
   ctx.rect(0, TOP, WIDTH, HEIGHT - TOP);
   ctx.clip();
   let y = TOP + 10 - offset;
+  const starts: number[] = [];
   list.forEach((entry, i) => {
+    starts.push(y + offset - TOP - 10);
     const height = write(ctx, entry, ACCENTS[i % 3], size, x, y, width, true);
     ctx.fillStyle = "#33486a";
     if (i < list.length - 1) ctx.fillRect(58, y + size * 1.2, 4, height + 30);
@@ -87,7 +91,7 @@ function timeline(ctx: CanvasRenderingContext2D, list: Entry[], offset: number) 
     ctx.fillStyle = "#6b7f9e";
     ctx.fillRect(WIDTH - 18, TOP + (offset / limit) * (view - bar - 8) + 4, 8, bar);
   }
-  return limit;
+  return { limit, starts };
 }
 
 /** A tab for each [data-tab] in the section, named by its <h3>, drawn as a timeline. */
@@ -100,6 +104,7 @@ export function createTabs(section: HTMLElement): Tabbed {
   }));
   let tab = 0;
   let limit = 0;
+  let starts: number[] = [];
 
   const screen = canvasScreen((ctx) => {
     chrome(ctx, title, "#101c2c");
@@ -116,7 +121,7 @@ export function createTabs(section: HTMLElement): Tabbed {
       ctx.textAlign = "left";
     });
     const current = tabs[tab];
-    limit = timeline(ctx, current.list, current.offset);
+    ({ limit, starts } = timeline(ctx, current.list, current.offset));
   });
   screen.redraw();
 
@@ -137,11 +142,15 @@ export function createTabs(section: HTMLElement): Tabbed {
       tabs[tab].offset = offset;
       screen.redraw();
     },
-    click(u, v) {
+    reveal(entry) {
+      tabs[tab].offset = Math.min(limit, starts[entry] ?? 0);
+      screen.redraw();
+    },
+    tabAt(u, v) {
       const x = u * WIDTH - 28;
       const y = (1 - v) * HEIGHT;
       const hit = Math.floor(x / (TAB_WIDTH + 12));
-      if (y > BAR && y < TOP && x >= 0 && hit < tabs.length) this.select(hit);
+      return y > BAR && y < TOP && x >= 0 && hit < tabs.length ? hit : null;
     },
   };
 }

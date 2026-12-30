@@ -27,7 +27,7 @@ html.loading body > :not(#loading) { visibility: hidden; }
 #hud button { pointer-events: auto; }
 #hud[hidden], #hud button[hidden], #panel[hidden], #game[hidden], #hint[hidden], body:not(.has-3d) #hint { display: none; }
 #hud button[aria-current="true"] { border-color: #f0b36a; }
-#hud button, #game button, #panel .tabs button, #enter, #start, #skip {
+#hud button, #game button, #panel .tabs button, #panel .copy-link, #enter, #start, #skip {
   font: inherit; color: inherit; cursor: pointer;
   background: #2a2019e6; border: 1px solid #6b533c; border-radius: 6px; padding: .35rem .8rem;
 }
@@ -49,6 +49,7 @@ html.loading body > :not(#loading) { visibility: hidden; }
 #panel .tabs { display: flex; gap: .5rem; }
 #panel .tabs button[aria-pressed="true"] { background: #f0b36a; color: #1c1612; }
 #panel h3 { font-size: 1rem; }
+#panel .copy-link { float: right; margin-left: .75rem; padding: .1rem .55rem; font-size: .8rem; }
 .contact { display: flex; flex-wrap: wrap; gap: 1rem; }
 #game { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: .5rem; }
 /* The terminal is drawn on the monitor; this field only receives what is typed.
@@ -101,6 +102,9 @@ body:not(.has-3d) {
 #content nav a { font-family: var(--serif); font-size: 1.1rem; text-decoration: none; }
 #content nav a:hover { text-decoration: underline; }
 #content section { scroll-margin-top: 4rem; padding-top: 1rem; }
+#content :is([data-tab], article) { scroll-margin-top: 5rem; }
+/* Focused only to move the keyboard there, as following a link would. */
+#content [tabindex="-1"]:focus { outline: none; }
 /* A log under each section's title. */
 #content h2 { font-size: 2rem; margin: 1.5rem 0 1rem; }
 #content h2::after {

@@ -16,6 +16,7 @@ There are no tests or linter yet.
 ## Architecture
 
 - **Content lives in `index.html`.** Each `<section data-screen="left|right|rack">` is both the plain page (shown without JavaScript or WebGL) and the source for a monitor: `src/scene/screens.ts` draws it on the screen (style chosen by `data-app`) and its children are copied into the overlay panel. In a section with `data-app="tabs"`, each `[data-tab]` child is a tab (a timeline, named by its `<h3>`, one entry per `<h4>`), drawn by `src/scene/projects.ts`. Each entry is wrapped in an `<article>`, which the plain page styles as a timeline item or card (`class="timeline"` or `"cards"` on the container); read children with `blocksOf` in `src/scene/canvas.ts`. The contact links are in the page's `<header>`; the terminal and the About panel take them from there. The `rack` section has no screen: it fills the text panel when the server rack is chosen. Edit content there, not in TypeScript.
+- **Every view has an address** (`src/router.ts`, which must stay free of Three.js so the plain page works without WebGL). Names come from `index.html`: a section's `id`, a tab's `<h3>` and an `<article>`'s `id`. In `src/main.ts`, change views with `navigate` or `go`, which write the address; `focus` and `show` do not. `tools/route-pages.js` writes a page for each address at build time, and nginx answers 404 for the rest, so a new kind of route needs adding there too.
 - **`src/main.ts`** owns the renderer, lights, camera and input. Navigation moves a camera goal that the animation loop eases towards. The `has-3d` class on `<body>` switches between the plain page and the scene.
 - **The terminal** (`src/scene/terminal.ts`) is the screen for `data-app="terminal"`: every section is a file it can `cat`, and `snake` (`src/scene/snake.ts`) plays a game in it. `src/input.ts` feeds it keys and swipes through a hidden text field, which is what opens a phone's keyboard.
 - **`src/scene/`** builds the room from primitive placeholders. Units are metres, Y is up, and the window wall is at `z = -2`.
@@ -34,4 +35,4 @@ The idea was inspired by felixrieseberg.com. Do not copy its models, textures, a
 
 ## Plan
 
-`docs/plan.md` holds the staged build plan and the Blender coordinates for each replaceable model. Update its checkboxes as work lands.
+`docs/plan.md` holds the staged plan being worked on. Update its checkboxes as work lands. The earlier build plan, with the Blender coordinates for each replaceable model, is `docs/archive/initial-site-plan.md`.

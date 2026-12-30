@@ -1,4 +1,5 @@
 import { BAR, blocksOf, canvasScreen, chrome, HEIGHT, MARGIN, MONO, SANS, textOf, WIDTH, wrap, type Screen } from "./canvas";
+import { slugOf } from "../router";
 import { BOARD, createSnake, type Snake } from "./snake";
 
 export interface Terminal extends Screen {
@@ -20,8 +21,6 @@ const TEXT = "#e6edf3";
 const LINK = "#7fc8ff";
 const DIM = "#8b98a8";
 
-const slug = (title: string) => title.toLowerCase().replace(/\s+/g, "-");
-
 /**
  * A terminal that types out an introduction, then takes commands.
  * Each section of the page is a file in it, so the text comes from index.html.
@@ -34,10 +33,10 @@ export function createTerminal(section: HTMLElement, sections: HTMLElement[]): T
   const files = new Map(sections.flatMap((s) => {
     const tabs = [...s.querySelectorAll<HTMLElement>("[data-tab]")];
     return (tabs.length ? tabs : [s]).map(
-      (e) => [`${slug(textOf(e.querySelector(e === s ? "h2" : "h3")!))}.txt`, e] as [string, HTMLElement],
+      (e) => [`${slugOf(textOf(e.querySelector(e === s ? "h2" : "h3")!))}.txt`, e] as [string, HTMLElement],
     );
   }));
-  const file = `${slug(title)}.txt`;
+  const file = `${slugOf(title)}.txt`;
 
   const line = (text: string, color = TEXT, typed = false): Line => ({ text, color, typed });
   const linkLines = () =>

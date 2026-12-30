@@ -8,7 +8,9 @@
     <script>
       // Covers the page from the first paint, so the plain page does not flash before the room.
       // If the site's script cannot load, the plain page is uncovered again.
-      if (window.WebGL2RenderingContext) document.documentElement.classList.add("loading");
+      // An address ending in ?plain goes straight to the plain page.
+      if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has("plain"))
+        document.documentElement.classList.add("loading");
       addEventListener("error", (e) => {
         if (e.target instanceof HTMLScriptElement) document.documentElement.classList.remove("loading");
       }, true);
@@ -52,25 +54,25 @@
         <h2>Projects</h2>
         <div data-tab class="timeline">
           <h3>Work</h3>
-          <article>
+          <article id="mcgraw-hill">
             <h4>McGraw Hill</h4>
             <p class="meta">Senior Software Engineer · December 2024 – present</p>
             <p>I work in Higher Education on EZTest, the assessment platform that most instructors and students using McGraw Hill products rely on to build and take online assessments. My work includes gradually modernizing the legacy platform.</p>
             <p class="stack">Java (Spring Boot) · TypeScript (Angular) · Python for build and deployment scripts · Liquibase for database changes</p>
           </article>
-          <article>
+          <article id="jb-hunt">
             <h4>J.B. Hunt</h4>
             <p class="meta">Software Engineer III and team lead · March 2022 – December 2024</p>
             <p>I led a team of four engineers in the Loads program, which handles the planning and dispatching of freight. I built a driver certification warning system that alerts dispatchers when they try to plan freight for a driver who lacks the certification it requires.</p>
             <p class="stack">Java (Spring Boot) · Kubernetes · Kafka and ActiveMQ messaging · Apache Camel</p>
           </article>
-          <article>
+          <article id="servicetarget">
             <h4>ServiceTarget</h4>
             <p class="meta">Full Stack Developer · January 2018 – March 2022</p>
             <p>I built web and mobile self-service applications for enterprise consumer product and service companies, working across front end, back end and cloud operations, with an emphasis on testing and performance.</p>
             <p class="stack">Java (Play Framework) · Angular · AWS</p>
           </article>
-          <article>
+          <article id="education">
             <h4>Education and skills</h4>
             <p>Bachelor's degree in Computer Science, Rocky Mountain College (2014 – 2018)</p>
             <p>Certification: Learn Apache Kafka for Beginners</p>
@@ -79,12 +81,12 @@
         </div>
         <div data-tab class="cards">
           <h3>Personal</h3>
-          <article>
+          <article id="this-site">
             <h4>This site</h4>
             <p>A place to experiment with using AI and Blender to build more advanced website features.</p>
             <p class="stack">TypeScript · Three.js · Vite · Blender</p>
           </article>
-          <article>
+          <article id="my-homelab">
             <h4>Homelab</h4>
             <p>Where I self-host and experiment. It has its own section, Homelab.</p>
             <p class="stack">Proxmox · Kubernetes · TrueNAS · Nginx</p>
@@ -94,7 +96,7 @@
       <section id="homelab" data-screen="rack" class="cards">
         <h2>Homelab</h2>
         <p>A homelab I maintain for self-hosting and experimentation.</p>
-        <article>
+        <article id="hardware">
           <h3>Hardware</h3>
           <ul>
             <li>Dell PowerEdge R720 as the main server</li>
@@ -103,15 +105,15 @@
             <li>Rack-mounted UPS</li>
           </ul>
         </article>
-        <article>
+        <article id="virtualization">
           <h3>Virtualization and storage</h3>
           <p>Proxmox runs on the main server, with TrueNAS virtualized on it as the NAS. It also hosts game servers and general experiments.</p>
         </article>
-        <article>
+        <article id="kubernetes">
           <h3>Kubernetes</h3>
           <p>My own three-node cluster, with each node in its own VM on Proxmox.</p>
         </article>
-        <article>
+        <article id="hosting">
           <h3>Hosting and automation</h3>
           <ul>
             <li>All of my personal sites, self-hosted</li>
@@ -120,7 +122,7 @@
             <li>Uptime Kuma for monitoring, with custom webhooks that notify Discord</li>
           </ul>
         </article>
-        <article>
+        <article id="media">
           <h3>Media and files</h3>
           <ul>
             <li>Plex for media</li>
@@ -128,7 +130,7 @@
             <li>Nextcloud for documents</li>
           </ul>
         </article>
-        <article>
+        <article id="networking">
           <h3>Networking</h3>
           <p>Ubiquiti access points, managed by a UniFi controller I host. IoT devices are on their own VLAN.</p>
         </article>

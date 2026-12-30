@@ -83,7 +83,19 @@ blender --background --factory-startup --python blender/stage2.py
 
 The desk and monitor casings come from [`blender/stage3.py`](blender/stage3.py), the cabin from [`blender/stage4.py`](blender/stage4.py), and the view outside from [`blender/stage5.py`](blender/stage5.py), all run the same way.
 
-The fire and lamp lights are placed in [`src/main.ts`](src/main.ts) to match the cabin's fireplace and lantern, so move them together. The site flickers the model's object named `flames`, and an object with a `noShadow` custom property casts no shadow.
+The lamp and fire are placed in [`blender/bake.py`](blender/bake.py) to match the cabin's fireplace and lantern, so move them together. [`src/main.ts`](src/main.ts) has live copies, used until the baked light has loaded. The site flickers the model's object named `flames`, and an object with a `noShadow` custom property casts no shadow.
+
+### Baking the light
+
+The room's light is computed ahead of time in Blender, for soft shadows and bounced light. After changing a model or a light, run:
+
+```sh
+blender --background --factory-startup --python blender/bake.py
+```
+
+It gives each model in `public/models/` a second UV map, writes the light maps to `public/lightmaps/`, and saves `blender/bake.blend` (not committed) so you can look at the lit scene. It takes under a minute on a recent graphics card. Add `-- 32` to the command for a quick, noisy bake while trying out a light.
+
+A stage script writes its models without the second UV map, so bake again after running one. Also take a new `public/room.webp` if the look changes.
 
 Each script overwrites its `.glb` files and its `.blend` file, so once you edit a `.blend` by hand, export from Blender and stop running that script. Blender is not part of the dev container.
 
@@ -101,6 +113,7 @@ src/
     outdoors.ts     Sky, snow, frost and placeholder mountains
     materials.ts    Shared material and box helpers
     models.ts       Blender model loading
+    light.ts        Baked light maps and the fire's flicker
 ```
 
 ## Deploying

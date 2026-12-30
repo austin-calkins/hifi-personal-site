@@ -3,6 +3,7 @@ import { createTerminalInput } from "./input";
 import { createCabin, WALL_Z, WINDOW } from "./scene/cabin";
 import { createDesk, SCREEN } from "./scene/desk";
 import { createFire } from "./scene/fire";
+import { loadLight } from "./scene/light";
 import { loadModels } from "./scene/models";
 import { createOutdoors } from "./scene/outdoors";
 import type { Tabbed } from "./scene/projects";
@@ -52,12 +53,15 @@ function start() {
   const rack = createRack();
   scene.add(createCabin(), outdoors.group, desk.group, rack.group);
   const hearth = createFire();
-  loadModels(scene, renderer.capabilities.getMaxAnisotropy(), hearth);
 
-  scene.add(new THREE.HemisphereLight("#a9bde6", "#2a1c12", 0.9));
+  // These light the room until the models and their baked light have loaded,
+  // and stay if either fails to. blender/bake.py has lights to match them.
+  const live = new THREE.Group();
+  scene.add(live);
+  live.add(new THREE.HemisphereLight("#a9bde6", "#2a1c12", 0.9));
   const moon = new THREE.DirectionalLight("#bfd0ff", 1.2);
   moon.position.set(-8, 12, -10);
-  scene.add(moon);
+  live.add(moon);
   const lamp = new THREE.PointLight("#ffb46b", 4, 8);
   lamp.position.set(-1.4, 2.02, -0.9);
   lamp.castShadow = true;
@@ -65,7 +69,16 @@ function start() {
   const fire = new THREE.PointLight("#ff7a2f", FIRE, 9);
   // In front of the fireplace. The lamp above is inside the cabin model's lantern.
   fire.position.set(1.85, 0.35, -1.25);
-  scene.add(lamp, fire);
+  live.add(lamp, fire);
+
+  let baked: Awaited<ReturnType<typeof loadLight>> | undefined;
+  const models = loadModels(scene, renderer.capabilities.getMaxAnisotropy(), hearth);
+  Promise.all([models, loadLight()]).then(([complete, light]) => {
+    if (!complete) return;
+    light.apply(scene);
+    scene.remove(live);
+    baked = light;
+  }, (error) => console.warn("Could not load the baked light", error));
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
   const home = { position: new THREE.Vector3(0, 1.55, 1.2), target: new THREE.Vector3(0, 1.22, -2) };
@@ -313,7 +326,9 @@ function start() {
     camera.lookAt(target);
     if (!reducedMotion) {
       outdoors.update(dt);
-      fire.intensity = FIRE + hearth.update(dt) * 0.6;
+      const flicker = hearth.update(dt) * 0.6;
+      fire.intensity = FIRE + flicker;
+      baked?.flicker(1 + flicker / FIRE);
       rack.update(dt);
     }
     // Still updated with reduced motion, for a game the visitor chose to start.

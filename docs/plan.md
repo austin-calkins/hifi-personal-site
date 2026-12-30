@@ -198,11 +198,15 @@ It comes after stages 8 and 9 so that it styles the finished content.
 
 Goal: soft shadows and warm bounced light. Start only once the models have stopped changing.
 
-- [ ] Give static objects a second UV map for light (linked duplicates need their own mesh first, since each copy is lit differently)
-- [ ] Bake in Cycles: moonlight, lamp and fire (the terrain already has its light painted on)
-- [ ] Write the Three.js code that applies the light maps (`lightMap` on the second UV set); the current model loader does not do this
-- [ ] Remove the live lights that the bake replaces
-- [ ] Render `public/room.webp` again, the plain page's picture of the room
+The light is baked by [`blender/bake.py`](../blender/bake.py), which reads the finished models, so it works however they were made. Run it after changing any of them. To practice on it, open `blender/bake.blend`, which the script saves. The fire has a light map of its own, so that it still flickers. [`src/scene/light.ts`](../src/scene/light.ts) applies the maps.
+
+Light maps hold matte light only, so the glossy highlights on the desk and tower are gone.
+
+- [x] Give static objects a second UV map for light (linked duplicates need their own mesh first, since each copy is lit differently)
+- [x] Bake in Cycles: moonlight, lamp and fire (the terrain already has its light painted on)
+- [x] Write the Three.js code that applies the light maps (`lightMap` on the second UV set); the current model loader does not do this
+- [x] Remove the live lights that the bake replaces (they stay on only while loading, or if a file fails to load)
+- [x] Render `public/room.webp` again, the plain page's picture of the room
 - [ ] Optional: tint the light from the screens to match what they show
 
 **Done when:** the browser render is close to the Blender render, and nothing is lit twice.

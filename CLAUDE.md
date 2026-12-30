@@ -21,6 +21,7 @@ There are no tests or linter yet.
 - **`src/scene/`** builds the room from primitive placeholders. Units are metres, Y is up, and the window wall is at `z = -2`.
 - **Blender models replace placeholders by name.** Add the name to `MODELS` in `src/scene/models.ts` and put `<name>.glb` in `public/models/`. The model is loaded into the placeholder group's coordinate space. Monitor screens are deliberately outside the replaceable groups because clicking and camera focus depend on them.
 - The plain page's styles in `src/style.css` are scoped to `#content`, so they do not reach the text panel. They use no external fonts or assets. `public/room.webp` is a screenshot of the home view; take a new one when the room's look changes.
+- **Lighting is baked.** `blender/bake.py` gives every static model a second UV map and writes light maps to `public/lightmaps/`; `src/scene/light.ts` applies them, with the fire in its own map so that it can flicker. Run the bake after changing a model, or a stage script that rebuilds one, or a light. The live lights in `src/main.ts` only cover loading and failure; `bake.py` has its own matching copies.
 - The server rack (`src/scene/rack.ts`) is a replaceable `server_rack` group. Its blinking status lights are code and stay outside that group.
 - The fire (flames, embers, sparks, glowing logs) is code in `src/scene/fire.ts`, added to the `cabin` model when it loads.
 - Animation (snow, fire flicker, rack lights, camera easing) respects `prefers-reduced-motion`.

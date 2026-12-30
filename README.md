@@ -131,7 +131,7 @@ tools/
 | Branch | What it holds |
 | --- | --- |
 | `main` | The site as deployed. Merging into it publishes `latest`. |
-| `develop` | Work in progress and experiments. Nothing here is published. |
+| `develop` | Work in progress and experiments. Pushing to it publishes `develop`, not `latest`. |
 | Feature branches | One change each, started from `develop` and merged back by pull request. |
 
 - **Releasing:** open a pull request from `develop` into `main` and merge it with a merge commit, not a squash, so the two branches keep a shared history. To give the release a version number, tag `main` afterwards, such as `v1.1.0`. Only tag commits on `main`, because any version tag also moves `latest`.
@@ -156,6 +156,7 @@ Then open <http://localhost:8080>.
 | Event | Image tags |
 | --- | --- |
 | Push to `main` | `latest`, `main`, `sha-<commit>` |
+| Push to `develop` | `develop`, `sha-<commit>` |
 | Tag such as `v1.2.3` | `1.2.3`, `1.2`, `latest`, `sha-<commit>` |
 | Pull request to `main` or `develop` | Built to check it, not pushed |
 

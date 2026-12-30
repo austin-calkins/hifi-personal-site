@@ -7,11 +7,13 @@ A personal portfolio site presented as a 3D room: a Montana log cabin in winter,
 ## Commands
 
 - `npm run dev` – development server
-- `npm run typecheck` – type check only
+- `npm run typecheck` – type check the site and the tests
+- `npm test` – unit tests (Vitest, `tests/unit/`)
+- `npm run test:e2e` – browser tests (Playwright, `tests/e2e/`); set `BASE_URL` to test a running Docker image
 - `npm run build` – type check, then build to `dist/`, compressing the models there
 - `npm run preview` – serve the built site
 
-There are no tests or linter yet.
+There is no linter yet. CI runs the tests before publishing the image. The browser tests draw without a graphics card; `tests/e2e/stand-in.ts` opens the room anyway, so keep test-only switches out of the site. The click tests depend on screen positions.
 
 ## Architecture
 

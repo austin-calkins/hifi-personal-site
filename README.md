@@ -28,11 +28,33 @@ npm run dev
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the development server |
-| `npm run typecheck` | Type check only |
+| `npm run typecheck` | Type check the site and the tests |
 | `npm run build` | Type check, then build to `dist/` |
 | `npm run preview` | Serve the built site |
 
-There are no tests or linter yet.
+There is no linter yet.
+
+## Tests
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit tests, in a few seconds. Needs Node.js `^22.12.0` or newer. |
+| `npm run test:e2e` | Builds the site and tests it in Chromium |
+
+Before the first browser test, run `npx playwright install chromium`. The dev container does this itself.
+
+The browser tests draw without a graphics card, as test machines do. [`tests/e2e/stand-in.ts`](tests/e2e/stand-in.ts) lets the room open anyway. The click tests in [`tests/e2e/room.spec.ts`](tests/e2e/room.spec.ts) use screen positions, so moving the camera or the desk means updating them.
+
+To test the Docker image, including what nginx does, start it and give its address:
+
+```sh
+docker run --rm -d -p 8080:8080 hifi-personal-site
+BASE_URL=http://localhost:8080 npm run test:e2e
+```
+
+In PowerShell, set the address with `$env:BASE_URL = "http://localhost:8080"` first.
+
+The tests do not judge how the room looks or sounds, so check that by eye, along with a real phone and a screen reader.
 
 ## Using the site
 
@@ -142,6 +164,10 @@ src/
     light.ts        Baked light maps and the fire's flicker
 tools/
   compress-models.js  Shrinks the models during the build
+  test.js             Starts the unit tests
+tests/
+  unit/               Vitest
+  e2e/                Playwright
   route-pages.js      Writes a page for each address during the build
 ```
 
@@ -172,7 +198,7 @@ The build writes a page for each address with its own title and description, for
 
 ### Publishing to Docker Hub
 
-[`.github/workflows/docker.yml`](.github/workflows/docker.yml) builds the image on GitHub Actions and pushes it to `<username>/hifi-personal-site`:
+[`.github/workflows/docker.yml`](.github/workflows/docker.yml) builds the image on GitHub Actions and pushes it to `<username>/hifi-personal-site`. It first runs [`test.yml`](.github/workflows/test.yml), and publishes nothing if a test fails:
 
 | Event | Image tags |
 | --- | --- |

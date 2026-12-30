@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node tools/test.js",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "three": "^0.188.0"
@@ -16,10 +18,14 @@
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
     "@types/three": "^0.188.0",
+    "happy-dom": "^21.0.4",
     "meshoptimizer": "^1.3.0",
     "sharp": "^0.35.6",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

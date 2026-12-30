@@ -2,3 +2,5 @@ node_modules/
 dist/
 *.blend1
 blender/bake.blend
+test-results/
+playwright-report/

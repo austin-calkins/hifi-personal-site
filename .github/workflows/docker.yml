@@ -1,7 +1,7 @@
 name: Docker image
 
-# Pull requests only build the image. Pushes to main, develop and version tags
-# also publish it to Docker Hub.
+# Pull requests are tested and the image built. Pushes to main, develop and version
+# tags also publish it to Docker Hub, once the tests pass.
 on:
   push:
     branches: [main, develop]
@@ -14,7 +14,11 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

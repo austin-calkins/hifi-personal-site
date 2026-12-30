@@ -1,97 +1,95 @@
-# URL routing and deep linking: staged plan
+# Automated testing: staged plan
 
-Goal: every view has its own address. Visiting it, sharing it, reloading it and using Back and Forward all work, in the room and on the plain page.
+Goal: a change that breaks the site is caught before it is published, without anyone clicking through it by hand.
 
-The earlier build plan, including the Blender coordinates for each model, is in [`archive/initial-site-plan.md`](archive/initial-site-plan.md).
+Earlier plans are in [`archive/`](archive/). The Blender coordinates for each model are in [`archive/initial-site-plan.md`](archive/initial-site-plan.md).
 
-## Routes
+## Layers
 
-| Path | Room | Plain page |
-| --- | --- | --- |
-| `/` | Home view | Top of the page |
-| `/about` | Terminal monitor | About section |
-| `/projects` | Projects monitor, first tab | Projects section |
-| `/projects/work` | Work tab | Work entries |
-| `/projects/personal` | Personal tab | Personal entries |
-| `/homelab` | Server rack | Homelab section |
-| `/window` | Looking out of the window | Top of the page |
-
-Adding `?plain` to any of these, such as `/homelab?plain`, lands on the plain page.
-
-The names come from `index.html`: a section's `id`, and a tab's `<h3>` in lower case. A new section or tab needs no new route code: the build writes its page, which is what nginx serves (stage 5). The `window` route is the exception, as it has no section.
+| Layer | Tool | Covers | Runs |
+| --- | --- | --- | --- |
+| Unit | Vitest | Logic that needs no browser | `npm test`, in seconds |
+| Browser | Playwright | The built site in a real browser: plain page, then the room | `npm run test:e2e` |
+| Image | Playwright against Docker | What only nginx does | CI, and by hand |
 
 ## Decisions
 
 | Question | Choice | Why |
 | --- | --- | --- |
-| Real paths or `#` fragments? | Real paths, with the History API | Clean links, and the server can answer each one. Needs an nginx change. |
-| Does Back step through tabs? | No: a tab change replaces the history entry, a view change adds one | Back leaves the monitor, however many tabs were opened. |
-| Does a deep link skip the loading screen? | No | "Enter the room" still asks first, then the camera glides to the linked view. |
-| Unknown paths | nginx answers 404 | A mistyped link should not look like it worked. |
-| What does `?plain` do? | Lands on the plain page without the loading screen or model downloads. It stays in the address while on the plain page and is dropped by "View the room" | A reload or shared link stays plain, but a link copied from the room does not |
-| A router library? | No | There are only a few routes, and the site has no UI framework. |
+| Test runner | Vitest | Uses the Vite setup already here |
+| Browser driver | Playwright | Starts the server itself, and also drives Firefox, WebKit and phone sizes |
+| Which build do browser tests use? | `npm run build` then `npm run preview` | Models are compressed and route pages written only at build time |
+| How do tests see the room? | Through the page: address, title, menu state, panel, focus | The canvas cannot be queried, and these are what a visitor relies on |
+| Compare screenshots? | Not at first | Snow, fire and different graphics hardware make them fail for no reason |
+| Should a failing test block publishing? | Yes | Today a push to `main` publishes `latest` unchecked |
 
-Not in scope: addresses for terminal commands, the snake game, camera angles or the sound setting.
+## Stage 1: Unit tests
 
-## Stage 1: Addresses in the room
+- [x] Add Vitest and `happy-dom`, with `npm test`. Tests go in `tests/unit/`, type checked by their own `tsconfig`.
+- [x] `src/router.ts`, using the real `index.html`: every path round trips; unknown paths and old `#` links are corrected; a new view adds a history entry and a tab change does not; `?plain` is kept and dropped.
+- [x] `tools/route-pages.js`: run the plugin on a temporary folder and check the titles, descriptions, escaping, and the tags with and without `SITE_URL`.
+- [x] The two agree: every page the build writes is a path the router accepts, with the same title. They read `index.html` in different ways, so they can drift apart.
+- [x] `src/scene/snake.ts`: turning, no reversing, eating, hitting a wall, the best score surviving a restart.
+- [x] `src/quality.ts`: feed `watchFrameRate` made-up frame times and check when it lowers the resolution and when it gives up.
+- [x] `src/scene/terminal.ts`: `help`, `ls`, `cat` and an unknown command, with a stand-in for the canvas.
+- [x] Assets: each name in `MODELS` has a `.glb`, each light map exists, and compression keeps object names and the second UV map.
 
-- [x] Add `src/router.ts` with no Three.js in it: turns a path into `{ view, tab }` and back, using the names in `index.html`. An unknown path gives the home view and is corrected to `/`. A trailing slash is accepted.
-- [x] In `src/main.ts`, split `focus(view)` in two: `navigate(route)` writes the history entry, and `focus` only moves the camera and fills the panel.
-- [x] Send every way of changing view through `navigate`: the menu buttons, clicking the monitors, rack and window, and Escape. Escape during a game still only quits the game.
-- [x] Send both ways of changing tab through it too: `selectTab` and a click on the canvas (which calls `tabbed.click` directly today).
-- [x] On `popstate`, apply the route without writing history.
-- [x] Apply the address on first load. `show3d(true)` calls `focus(null)` today, which would lose it, so it must restore the current route.
-- [x] Set `document.title` for each route, such as `Homelab · Austin Calkins`.
-- [x] In `nginx.conf`, serve `index.html` for the routes above, keeping `Cache-Control: no-cache`. Don't fall back for every path, so that missing files stay 404. Since stage 5, nginx serves each route's own page instead of holding a list of routes. Vite's dev and preview servers already fall back.
+**Done when:** `npm test` passes, and breaking a route name or a snake rule makes it fail.
 
-**Done when:** each route opens the right view after a reload, Back and Forward move the camera, and both work in the Docker image.
+## Stage 2: The plain page in a browser
 
-## Stage 2: The plain page
+- [x] Add Playwright, with `npm run test:e2e` building and serving the site. Tests go in `tests/e2e/`.
+- [x] Fail any test that logs a console error or requests a missing file.
+- [x] Each route shows its title and scrolls to its part; reload keeps it.
+- [x] Nav links, Back, Forward and old `#` links.
+- [x] `?plain` requests no models or light maps.
+- [x] With JavaScript off, and with WebGL unavailable, the content and links are all there.
+- [x] A phone-sized run.
 
-- [x] On the plain page, scroll to the current route's section or tab, including after the frame rate check gives up on the room.
-- [x] Make the `<nav>` links update the path. Keep their `href="#about"` form in the HTML, so they still work without JavaScript.
-- [x] Redirect old `/#about`, `/#projects` and `/#homelab` links to the new paths.
-- [x] "Plain page" and "View the room" keep the current route.
-- [x] Support `?plain`: the inline script in `index.html` leaves off the `loading` class, which `src/main.ts` already reads as "start on the plain page". The router keeps the parameter as described above.
+**Done when:** the routing checks in the archived routing plan that don't need the room run by themselves.
 
-**Done when:** switching between the room and the page keeps your place, and old `#` links still work.
+## Stage 3: The room in a browser
 
-## Stage 3: Focus and announcements
+Test machines usually have no graphics card, and the site then shows the plain page first (`isSoftwareRendered` in `src/quality.ts`).
 
-- [x] A deep link to `/about` focuses the prompt on a desktop, and not on a phone. "Enter the room" focuses the Room button today, which would take focus away again.
-- [x] Back and Forward announce the view, and never leave focus on something hidden.
-- [x] Back during a game quits it cleanly.
+- [x] Try this first: in the test, report an ordinary graphics card before the site's scripts run, with no test code in the site. Result: software drawing managed about 7 frames a second at any window size, and the frame rate check gave up. The test now also reports frame times 1/60 s apart (`tests/e2e/stand-in.ts`), so the site needs no switch.
+- [x] Loading screen → "Enter the room".
+- [x] Each deep link opens its view, with the right panel, tab and focus.
+- [x] Menu buttons, tabs, Escape, and Back and Forward.
+- [x] The terminal: type `help` and `cat`, and read the reply from its log. Start `snake`, then leave with Escape and with Back.
+- [x] "Plain page" and "View the room" keep the place.
+- [x] One test without the stand-in: software drawing gets the plain page and the notice.
+- [x] One test where a model fails to load: the room still opens, with the live lights.
 
-**Done when:** every route can be reached and left with the keyboard alone, and on a phone.
+Clicking things in the 3D scene depends on screen positions, so keep it to one test per object (each monitor, a monitor tab, the rack, the window) at a fixed size, with reduced motion.
 
-## Stage 4: Links to single entries (optional)
+**Done when:** the suite passes ten times running on a machine without a graphics card.
 
-For sharing one job or project, such as `/projects/work/jb-hunt` or `/homelab/networking`.
+## Stage 4: The Docker image
 
-- [x] Give each `<article>` an `id` in `index.html`, rather than deriving it from its heading, so that rewording a heading does not break a link.
-- [x] Scroll the text panel, the monitor timeline and the plain page to the entry. The timeline in `src/scene/projects.ts` needs a way to scroll to an entry by index.
-- Dropped: a "copy link" button beside each entry in the panel was built, then removed as unwanted.
+- [x] Run the route tests against the container, by giving Playwright its address.
+- [x] Check status codes: each route and its trailing slash give 200; made-up paths and missing files give 404.
+- [x] Check cache headers: `immutable` for `/assets/`, `no-cache` for pages.
 
-**Done when:** an entry's link opens with that entry in view.
+**Done when:** a mistake in `nginx.conf` or the `Dockerfile` fails a test.
 
-## Stage 5: Link previews (optional)
+## Stage 5: Run it in CI
 
-Chat apps and search engines mostly read the HTML without running it, so stages 1 to 4 give every link the same preview.
+- [x] Add `.github/workflows/test.yml`: type check, unit tests, browser tests and image tests. `docker.yml` calls it, so it runs on its pull requests, pushes and tags.
+- [x] Make publishing in `docker.yml` wait for those tests, and for the image tests.
+- [x] Keep Playwright's report and traces when a run fails.
+- [x] Have the dev container install Playwright's browser.
+- [x] Update `README.md` and `CLAUDE.md`, which says there are no tests.
+- [ ] In the GitHub settings, require the tests before merging (by hand).
 
-- [x] At build time, write a copy of `index.html` for each route with its own title, description, canonical URL and Open Graph tags, and have nginx serve it.
+**Done when:** a pull request that breaks a route cannot be merged or published.
 
-**Done when:** a pasted link to `/homelab` previews as Homelab.
+## Later, if wanted
 
-## Checking
+- Firefox and WebKit runs.
+- Automated accessibility checks with `@axe-core/playwright`.
+- A few screenshot comparisons, made and checked in one fixed container.
 
-There are no tests yet. For each stage, run `npm run typecheck`, then check in `npm run preview` and in the Docker image (only Docker uses `nginx.conf`):
+## Still checked by hand
 
-- Load each route directly, then reload it.
-- Home → About → Projects → switch tab → Back → Back → Forward.
-- A deep link with the room, with "Read the plain page", and with JavaScript off.
-- `/?plain` and `/homelab?plain` show the plain page with no flash of the loading screen and no requests for models or light maps.
-- A made-up path returns 404 in Docker.
-
-## Afterwards
-
-- [x] Update `README.md` with the routes, and `CLAUDE.md`, which still points to this file for Blender coordinates.
+How the room looks, the sound, a real phone's keyboard, a screen reader, and a link preview in a real chat app.

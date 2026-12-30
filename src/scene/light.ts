@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 // The room's light, baked by blender/bake.py. GROUPS and RANGE match that script.
-const GROUPS: Record<string, string[]> = {
+export const GROUPS: Record<string, string[]> = {
   room: ["cabin"],
   things: ["desk", "monitor_left", "monitor_right", "pc_tower", "keyboard", "mouse", "mug", "server_rack"],
 };

@@ -165,10 +165,10 @@ def log_mesh(name, length, bark, end, sides=20):
     for i in range(cuts):
         for j in range(sides):
             a, b = i * sides + j, i * sides + (j + 1) % sides
-            faces.append((a, a + sides, b + sides, b))
+            faces.append((a, b, b + sides, a + sides))
             u0, u1 = i / cuts, (i + 1) / cuts
             v0, v1 = j / sides, (j + 1) / sides
-            uvs.append(((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
+            uvs.append(((u0, v0), (u0, v1), (u1, v1), (u1, v0)))
             indices.append(0)
     for start, flip in ((0, False), (cuts * sides, True)):
         ring = list(range(start, start + sides))
@@ -549,7 +549,7 @@ def fireplace(mats):
 def antlers(mats):
     bone = material("antler", "#cdb996", 0.6)
     y, z = FIRE_FRONT + 0.05, 1.68
-    parts = [timber("antler_plaque", (0.17, 0.035, 0.2), (FIRE_X, y + 0.015, z), 2, mats["trim"], 0.02),
+    parts = [timber("antler_plaque", (0.17, 0.035, 0.2), (FIRE_X, y + 0.015, z), 2, mats["trim"], 0.015),
              box((0.07, 0.05, 0.09), (FIRE_X, y - 0.02, z), bone, bevel=0.02)]
     for s in (-1, 1):
         def at(x, forward, up):
@@ -630,8 +630,8 @@ def shelf_and_hooks(mats):
 
     # A felt hat on one hook, and a scarf over another.
     felt = material("hat_felt", "#5b4432", 0.95)
-    hat = revolve([(0, 0.085), (0.05, 0.095), (0.07, 0.075), (0.078, 0.006), (0.15, 0.0),
-                   (0.155, 0.01), (0.148, 0.004), (0, 0.001)], felt)
+    hat = revolve([(0, 0.085), (0.05, 0.095), (0.07, 0.075), (0.078, 0.008), (0.15, 0.006),
+                   (0.155, 0.004), (0.148, 0.001), (0, 0.001)], felt)
     band = revolve([(0.0785, 0.012), (0.0755, 0.038)], material("hat_band", "#241a14", 0.8))
     hat = join("hat", [hat, band], (0, 0, 0))
     hat.data.transform(Matrix.Translation((x - 0.24, wall - 0.11, hook_z - 0.02))

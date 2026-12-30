@@ -33,7 +33,8 @@ export function createTerminalInput(
   const log = document.createElement("div");
   log.setAttribute("role", "log");
   log.className = "unseen";
-  document.body.append(form, log);
+  // Before the text panel, so that Tab from the prompt goes on into it.
+  document.querySelector("#panel")!.before(form, log);
 
   const history: string[] = [];
   let recalled = 0;

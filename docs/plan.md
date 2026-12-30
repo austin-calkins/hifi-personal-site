@@ -213,12 +213,15 @@ Light maps hold matte light only, so the glossy highlights on the desk and tower
 
 ## Stage 12: Polish and performance
 
-- [ ] Loading screen
-- [ ] Sound (fire, wind), off until the visitor turns it on
-- [ ] Compress models and textures
-- [ ] Lower quality or show the plain page on weak hardware
-- [ ] Keyboard and screen reader check
-- [ ] Test on a phone, an older laptop, Firefox, Chrome and Safari
+The loading screen is in `index.html`, so it shows before the script arrives, and it stays until the visitor enters the room. The sound is made from noise by [`src/sound.ts`](../src/sound.ts), so there is nothing to download or credit. [`tools/compress-models.js`](../tools/compress-models.js) compresses the models during `npm run build`, which takes what a first visit downloads from about 5.1 MB to 2.9 MB. [`src/quality.ts`](../src/quality.ts) lowers the resolution when the frame rate is low.
+
+- [x] Loading screen
+- [x] Sound (fire, wind), off until the visitor turns it on
+- [x] Compress models and textures
+- [x] Lower quality or show the plain page on weak hardware
+- [x] Keyboard and screen reader check (keyboard paths and an automated axe scan)
+- [ ] Listen to the sound, and listen through the site with a screen reader such as NVDA or VoiceOver
+- [ ] Test on a phone, an older laptop, Firefox, Chrome and Safari (so far only desktop Edge, automated Firefox and WebKit, and an emulated phone)
 
 **Done when:** the site loads quickly on a phone connection and animates smoothly on your oldest device.
 

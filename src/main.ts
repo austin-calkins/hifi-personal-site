@@ -3,13 +3,15 @@ import { createTerminalInput } from "./input";
 import { createCabin, WALL_Z, WINDOW } from "./scene/cabin";
 import { createDesk, SCREEN } from "./scene/desk";
 import { createFire } from "./scene/fire";
-import { loadLight } from "./scene/light";
-import { loadModels } from "./scene/models";
+import { isSoftwareRendered, watchFrameRate } from "./quality";
+import { LIGHT_MAPS, loadLight } from "./scene/light";
+import { loadModels, MODELS } from "./scene/models";
 import { createOutdoors } from "./scene/outdoors";
 import type { Tabbed } from "./scene/projects";
 import { createRack, RACK } from "./scene/rack";
 import { createScreen, isTabbed, isTerminal } from "./scene/screens";
 import type { Terminal } from "./scene/terminal";
+import { createSound } from "./sound";
 
 type Side = "left" | "right" | "rack";
 type View = Side | "window";
@@ -25,6 +27,13 @@ const panel = document.querySelector<HTMLElement>("#panel")!;
 const hint = document.querySelector<HTMLElement>("#hint")!;
 const enter = document.querySelector<HTMLButtonElement>("#enter")!;
 const gameBar = document.querySelector<HTMLElement>("#game")!;
+const progress = document.querySelector<HTMLProgressElement>("#progress")!;
+const loadingText = document.querySelector<HTMLElement>("#loading-text")!;
+const startButton = document.querySelector<HTMLButtonElement>("#start")!;
+const notice = document.querySelector<HTMLElement>("#notice")!;
+const announcer = document.querySelector<HTMLElement>("#announce")!;
+const content = document.querySelector<HTMLElement>("#content")!;
+const root = document.documentElement;
 const sections = {
   left: document.querySelector<HTMLElement>('[data-screen="left"]')!,
   right: document.querySelector<HTMLElement>('[data-screen="right"]')!,
@@ -35,8 +44,11 @@ const titleOf = (side: Side) => sections[side].querySelector("h2")!.textContent!
 
 // Without WebGL the renderer throws, and the plain HTML page stays on screen.
 function start() {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // Without a graphics card the room would crawl, so the plain page comes first.
+  const weak = isSoftwareRendered();
+  const ratio = weak ? 1 : Math.min(devicePixelRatio, 2);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !weak });
+  renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
@@ -72,13 +84,6 @@ function start() {
   live.add(lamp, fire);
 
   let baked: Awaited<ReturnType<typeof loadLight>> | undefined;
-  const models = loadModels(scene, renderer.capabilities.getMaxAnisotropy(), hearth);
-  Promise.all([models, loadLight()]).then(([complete, light]) => {
-    if (!complete) return;
-    light.apply(scene);
-    scene.remove(live);
-    baked = light;
-  }, (error) => console.warn("Could not load the baked light", error));
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
   const home = { position: new THREE.Vector3(0, 1.55, 1.2), target: new THREE.Vector3(0, 1.22, -2) };
@@ -179,15 +184,28 @@ function start() {
   }
 
   function focus(view: View | null) {
+    const previous = focused;
+    // Whether the keyboard is in something that is about to go away.
+    const stranded = !!document.activeElement?.closest("#panel, #terminal, #game");
     if (view !== terminalSide) input?.leave();
     focused = view;
     look.yaw = look.pitch = 0;
     const side = view === "window" ? null : view;
     hint.hidden = view !== "window";
     canvas.style.cursor = view === "window" ? "grab" : "default";
-    if (side) fillPanel(side);
+    if (side) {
+      fillPanel(side);
+      panel.setAttribute("aria-label", titleOf(side));
+    }
+    sound.setAtWindow(view === "window");
+    viewButtons.forEach((b, v) => b.setAttribute("aria-current", `${v === view}`));
     if (input && view === terminalSide) input.enter();
     arrange();
+    if (view === previous) return;
+    // The canvas says nothing to a screen reader, so say where the camera went.
+    announcer.textContent = side ? `${titleOf(side)}. The details are in the ${titleOf(side)} region.`
+      : view ? hint.textContent : "The whole room.";
+    if (stranded && !side) viewButtons.get(previous)!.focus();
   }
 
   const button = (label: string, onClick: () => void) => {
@@ -198,15 +216,42 @@ function start() {
     hud.append(b);
     return b;
   };
-  button("Room", () => focus(null));
-  button("Window", () => focus("window"));
-  button(titleOf("left"), () => focus("left"));
-  button(titleOf("right"), () => focus("right"));
-  button(titleOf("rack"), () => focus("rack"));
-  button("Plain page", () => show3d(false));
+  const sound = createSound();
+  const viewButtons = new Map<View | null, HTMLButtonElement>(
+    ([null, "window", "left", "right", "rack"] as const).map((view) => {
+      const label = view === null ? "Room" : view === "window" ? "Window" : titleOf(view);
+      return [view, button(label, () => focus(view))];
+    }),
+  );
+  const soundButton = button("Sound off", () => {
+    sound.toggle();
+    soundButton.textContent = sound.on ? "Sound on" : "Sound off";
+  });
+  soundButton.hidden = !window.AudioContext;
+  button("Plain page", () => {
+    show3d(false);
+    content.focus({ preventScroll: true });
+  });
   const keyboardButton = button("Keyboard", () => input?.openKeyboard());
   keyboardButton.hidden = true;
-  enter.addEventListener("click", () => show3d(true));
+  // The loading screen stays up until the visitor chooses to go in. Asking for
+  // the room from the plain page is that choice too.
+  let entered = false;
+  startButton.addEventListener("click", () => {
+    entered = true;
+    run();
+    viewButtons.get(null)!.focus();
+  });
+  enter.addEventListener("click", () => {
+    entered = true;
+    show3d(true);
+    viewButtons.get(null)!.focus();
+  });
+  document.querySelector("#skip")!.addEventListener("click", () => {
+    show3d(false);
+    content.focus({ preventScroll: true });
+  });
+  document.querySelector("#room h1")!.textContent = content.querySelector("h1")!.textContent;
   const arrows: Record<string, [number, number]> = {
     ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.07], ArrowDown: [0, -0.07],
   };
@@ -335,6 +380,61 @@ function start() {
     screens.left.update(dt);
     screens.right.update(dt);
     renderer.render(scene, camera);
+    watch?.(now);
+  }
+
+  // A visitor who asks for the room despite its speed is left to it.
+  let watch = weak ? undefined : watchFrameRate({
+    ratio,
+    setRatio(lower) {
+      renderer.setPixelRatio(lower);
+      resize();
+    },
+    giveUp() {
+      watch = undefined;
+      show3d(false);
+      tell("The room was running slowly on this device, so here is the plain page.");
+    },
+  });
+  const tell = (message: string) => {
+    notice.textContent = message;
+    notice.hidden = false;
+    setTimeout(() => (notice.hidden = true), 12_000);
+  };
+
+  // The models and light are fetched the first time the room is shown.
+  let ready = false;
+  let loading = false;
+  async function load() {
+    loading = true;
+    let done = 0;
+    const step = () => (progress.value = ++done / (MODELS.length + LIGHT_MAPS));
+    const [complete, light] = await Promise.all([
+      loadModels(scene, renderer.capabilities.getMaxAnisotropy(), hearth, step),
+      loadLight(step).catch((error) => void console.warn("Could not load the baked light", error)),
+    ]);
+    if (complete && light) {
+      light.apply(scene);
+      scene.remove(live);
+      baked = light;
+    }
+    // Builds the shaders now, so that the room does not stutter as it appears.
+    await renderer.compileAsync(scene, camera).catch(console.warn);
+    ready = true;
+    progress.hidden = true;
+    loadingText.textContent = "The fire is lit.";
+    startButton.hidden = false;
+    run();
+    if (root.classList.contains("loading")) startButton.focus();
+  }
+
+  /** Renders the room once it is wanted, ready and entered, and shows the loading screen until then. */
+  function run() {
+    const on = document.body.classList.contains("has-3d");
+    const open = on && ready && entered;
+    root.classList.toggle("loading", on && !open);
+    renderer.setAnimationLoop(open ? frame : null);
+    if (on && !loading) load();
   }
 
   // Switches between the room and the plain page. The room does not render while hidden.
@@ -342,10 +442,16 @@ function start() {
     document.body.classList.toggle("has-3d", on);
     hud.hidden = !on;
     enter.hidden = on;
+    if (on) notice.hidden = true;
     focus(null);
-    renderer.setAnimationLoop(on ? frame : null);
+    sound.setInRoom(on);
+    run();
   }
-  show3d(true);
+
+  // The visitor may have skipped to the plain page before this script arrived.
+  const skipped = !root.classList.contains("loading");
+  show3d(!weak && !skipped);
+  if (weak) tell("This browser is drawing without a graphics card, so here is the plain page.");
 }
 
 try {
@@ -353,4 +459,5 @@ try {
 } catch (error) {
   console.warn("3D scene unavailable, showing the plain page", error);
   document.body.classList.remove("has-3d");
+  root.classList.remove("loading");
 }

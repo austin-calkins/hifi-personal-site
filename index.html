@@ -5,11 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Austin Calkins</title>
     <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      // Covers the page from the first paint, so the plain page does not flash before the room.
+      // If the site's script cannot load, the plain page is uncovered again.
+      if (window.WebGL2RenderingContext) document.documentElement.classList.add("loading");
+      addEventListener("error", (e) => {
+        if (e.target instanceof HTMLScriptElement) document.documentElement.classList.remove("loading");
+      }, true);
+    </script>
   </head>
   <body>
     <!-- All site content lives here. The 3D scene reads it, and it is the page shown without WebGL. -->
+    <div id="loading">
+      <p id="loading-text" role="status">Lighting the fire…</p>
+      <progress id="progress" max="1" aria-label="Loading the room"></progress>
+      <button id="start" type="button" hidden>Enter the room</button>
+      <button id="skip" type="button">Read the plain page</button>
+    </div>
+    <script>
+      // Works before the site's script has arrived, for a slow connection.
+      document.querySelector("#skip").onclick = () => document.documentElement.classList.remove("loading");
+    </script>
+    <p id="notice" role="status" hidden></p>
     <button id="enter" type="button" hidden>View the room</button>
-    <main id="content">
+    <main id="content" tabindex="-1">
       <header>
         <h1>Austin Calkins</h1>
         <p class="role">Senior Software Engineer</p>
@@ -116,13 +135,18 @@
       </section>
     </main>
 
-    <canvas id="scene" aria-hidden="true"></canvas>
-    <nav id="hud" hidden></nav>
-    <article id="panel" hidden></article>
-    <p id="hint" role="status" hidden>Drag or use the arrow keys to look around. Esc returns to the room.</p>
-    <div id="game" hidden>
-      <button id="restart" type="button">Restart</button>
-      <button id="quit" type="button">Quit</button>
+    <!-- The room. Its heading takes its text from the page's. -->
+    <div id="room" role="main">
+      <h1 class="unseen"></h1>
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <nav id="hud" aria-label="Views" hidden></nav>
+      <article id="panel" role="region" tabindex="0" hidden></article>
+      <p id="announce" class="unseen" role="status"></p>
+      <p id="hint" role="status" hidden>Drag or use the arrow keys to look around. Esc returns to the room.</p>
+      <div id="game" hidden>
+        <button id="restart" type="button">Restart</button>
+        <button id="quit" type="button">Quit</button>
+      </div>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

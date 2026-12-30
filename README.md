@@ -36,12 +36,14 @@ There are no tests or linter yet.
 
 ## Using the site
 
+- Once the room has loaded, click **Enter the room**.
 - Click a monitor, or its button, to zoom in and read that section.
 - Click the window, or its button, to step up to the glass. Drag or use the arrow keys to look around.
 - Press <kbd>Esc</kbd> or click **Room** to zoom back out.
+- Click **Sound off** to hear the fire and the wind, and **Sound on** to stop them. The site is silent until then.
 - Click **Plain page** to read everything as an ordinary page, and **View the room** to return.
 
-Without JavaScript or WebGL, the site is shown as a plain HTML page with the same content. If your system asks for reduced motion, the snow and fire flicker stop and the camera jumps instead of gliding.
+Without JavaScript or WebGL, the site is shown as a plain HTML page with the same content. It also comes first in a browser that draws without a graphics card. On slow hardware the room is drawn at a lower resolution, and if that is not enough the site switches to the plain page. **View the room** still opens it. If your system asks for reduced motion, the snow and fire flicker stop and the camera jumps instead of gliding.
 
 ## Editing content
 
@@ -99,12 +101,18 @@ A stage script writes its models without the second UV map, so bake again after 
 
 Each script overwrites its `.glb` files and its `.blend` file, so once you edit a `.blend` by hand, export from Blender and stop running that script. Blender is not part of the dev container.
 
+### Compression
+
+`npm run build` compresses the copies of the models in `dist/` with [meshopt](https://github.com/zeux/meshoptimizer) and turns their textures into WebP. See [`tools/compress-models.js`](tools/compress-models.js). The files in `public/models/` are left as Blender wrote them, so export and bake as usual. `npm run dev` serves them uncompressed, so check a new model with `npm run build` and `npm run preview` too.
+
 ## Project layout
 
 ```text
 index.html          Site content and page shell
 src/
   main.ts           Renderer, lights, camera and input
+  quality.ts        Lowers the resolution on slow hardware
+  sound.ts          The fire and wind, made as they play
   style.css         Plain page and overlay styles
   scene/
     cabin.ts        Room and window wall
@@ -114,6 +122,8 @@ src/
     materials.ts    Shared material and box helpers
     models.ts       Blender model loading
     light.ts        Baked light maps and the fire's flicker
+tools/
+  compress-models.js  Shrinks the models during the build
 ```
 
 ## Deploying

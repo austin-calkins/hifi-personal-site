@@ -196,7 +196,6 @@ function start() {
       // The plain page keeps the id; this is a copy of it.
       article.dataset.entry = article.id;
       article.removeAttribute("id");
-      article.prepend(copyButton(side, article));
     }
     const tabs = [...panel.querySelectorAll<HTMLElement>("[data-tab]")];
     if (!tabs.length) return;
@@ -228,30 +227,6 @@ function start() {
     panel.scrollTop = 0;
     // The panel's height can change with the tab, and the camera fits around it.
     aim();
-  }
-
-  /** A button that copies the address of one entry. */
-  function copyButton(side: Side, article: HTMLElement) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "copy-link";
-    b.textContent = "Copy link";
-    b.setAttribute("aria-label", `Copy link to ${article.querySelector("h3, h4")!.textContent}`);
-    b.addEventListener("click", async () => {
-      const route = { view: side, tab: side === tabbedSide ? tabbed!.tab : null, entry: article.dataset.entry! };
-      try {
-        await navigator.clipboard.writeText(new URL(router.pathOf(route), location.origin).href);
-        b.textContent = "Copied";
-        announcer.textContent = "Link copied.";
-      } catch {
-        // Browsers only allow copying on a secure connection.
-        router.navigate(route);
-        b.textContent = "See address bar";
-        announcer.textContent = "The link is in the address bar.";
-      }
-      setTimeout(() => (b.textContent = "Copy link"), 2000);
-    });
-    return b;
   }
 
   /** Scrolls the text panel, and the screen if it has a timeline, to one entry. */

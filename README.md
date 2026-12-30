@@ -54,7 +54,7 @@ Every view has its own address, which can be shared, reloaded and walked through
 | `/projects`, `/projects/work`, `/projects/personal` | The projects monitor and its tabs |
 | `/homelab` | The server rack |
 | `/window` | The view out of the window |
-| `/projects/work/jb-hunt`, `/homelab/networking` | One entry. **Copy link** beside it copies this. |
+| `/projects/work/jb-hunt`, `/homelab/networking` | One entry. |
 
 Add `?plain` to land on the plain page without loading the room.
 

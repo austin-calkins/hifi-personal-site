@@ -70,7 +70,7 @@ For sharing one job or project, such as `/projects/work/jb-hunt` or `/homelab/ne
 
 - [x] Give each `<article>` an `id` in `index.html`, rather than deriving it from its heading, so that rewording a heading does not break a link.
 - [x] Scroll the text panel, the monitor timeline and the plain page to the entry. The timeline in `src/scene/projects.ts` needs a way to scroll to an entry by index.
-- [x] Add a "copy link" control beside each entry in the panel.
+- Dropped: a "copy link" button beside each entry in the panel was built, then removed as unwanted.
 
 **Done when:** an entry's link opens with that entry in view.
 

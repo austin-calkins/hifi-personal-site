@@ -1,10 +1,10 @@
 name: Docker image
 
-# Pull requests only build the image. Pushes to main and version tags also
-# publish it to Docker Hub.
+# Pull requests only build the image. Pushes to main, develop and version tags
+# also publish it to Docker Hub.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     tags: ['v*.*.*']
   pull_request:
     branches: [main, develop]
@@ -27,7 +27,8 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # main is tagged latest and sha-<commit>; v1.2.3 is tagged 1.2.3, 1.2 and latest.
+      # main is tagged main, latest and sha-<commit>; develop is tagged develop and
+      # sha-<commit>; v1.2.3 is tagged 1.2.3, 1.2 and latest.
       - uses: docker/metadata-action@v6
         id: meta
         with:

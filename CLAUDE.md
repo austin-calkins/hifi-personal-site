@@ -8,7 +8,7 @@ A personal portfolio site presented as a 3D room: a Montana log cabin in winter,
 
 - `npm run dev` – development server
 - `npm run typecheck` – type check only
-- `npm run build` – type check, then build to `dist/`
+- `npm run build` – type check, then build to `dist/`, compressing the models there
 - `npm run preview` – serve the built site
 
 There are no tests or linter yet.
@@ -24,6 +24,8 @@ There are no tests or linter yet.
 - **Lighting is baked.** `blender/bake.py` gives every static model a second UV map and writes light maps to `public/lightmaps/`; `src/scene/light.ts` applies them, with the fire in its own map so that it can flicker. Run the bake after changing a model, or a stage script that rebuilds one, or a light. The live lights in `src/main.ts` only cover loading and failure; `bake.py` has its own matching copies.
 - The server rack (`src/scene/rack.ts`) is a replaceable `server_rack` group. Its blinking status lights are code and stay outside that group.
 - The fire (flames, embers, sparks, glowing logs) is code in `src/scene/fire.ts`, added to the `cabin` model when it loads.
+- `tools/compress-models.js` compresses the built models. It must not prune or merge: objects are found by name, and the second UV map looks unused. `public/models/` stays uncompressed.
+- The models and light maps load the first time the room is shown, behind the loading screen in `index.html`. `src/quality.ts` lowers the resolution on slow hardware, and `src/sound.ts` synthesizes the sound.
 - Animation (snow, fire flicker, rack lights, camera easing) respects `prefers-reduced-motion`.
 
 ## Constraints

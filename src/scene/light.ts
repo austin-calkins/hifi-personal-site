@@ -5,6 +5,8 @@ const GROUPS: Record<string, string[]> = {
   room: ["cabin"],
   things: ["desk", "monitor_left", "monitor_right", "pc_tower", "keyboard", "mouse", "mug", "server_rack"],
 };
+/** How many files loadLight() fetches. */
+export const LIGHT_MAPS = Object.keys(GROUPS).length * 2;
 /** The brightest light a map can hold. */
 const RANGE = 4;
 /** A map holds light as Blender bakes it, which is π times less than Three.js takes. */
@@ -12,9 +14,10 @@ const SCALE = RANGE * Math.PI;
 
 /**
  * Loads the light maps: one of the moon and lamp for each group of models, and
- * one of the fire, which is kept apart so that it can flicker.
+ * one of the fire, which is kept apart so that it can flicker. `onLoad` is
+ * called as each map arrives.
  */
-export async function loadLight() {
+export async function loadLight(onLoad: () => void) {
   const loader = new THREE.TextureLoader();
   const load = async (name: string) => {
     const map = await loader.loadAsync(`${import.meta.env.BASE_URL}lightmaps/${name}.webp`);
@@ -24,6 +27,7 @@ export async function loadLight() {
     // Smaller copies would mix neighbouring islands together.
     map.generateMipmaps = false;
     map.minFilter = THREE.LinearFilter;
+    onLoad();
     return map;
   };
   const maps = await Promise.all(Object.keys(GROUPS).map(async (group) => ({

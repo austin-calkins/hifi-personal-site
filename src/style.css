@@ -4,13 +4,30 @@ a { color: #f0b36a; }
 #scene { display: none; }
 
 body.has-3d { overflow: hidden; }
+body:not(.has-3d) #room { display: none; }
 body.has-3d #content { display: none; }
 body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action: none; }
 
+/* Covers everything until the room has loaded and the visitor enters. */
+#loading { display: none; }
+html.loading #loading {
+  position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1rem; background: #14100d;
+}
+/* Out of reach of the keyboard while covered. */
+html.loading body > :not(#loading) { visibility: hidden; }
+#loading p { margin: 0; font-size: 1.2rem; }
+#progress { width: min(16rem, 70vw); height: .5rem; accent-color: #f0b36a; }
+#notice {
+  position: fixed; right: 1rem; bottom: 3.75rem; z-index: 2; max-width: min(22rem, calc(100vw - 2rem)); margin: 0;
+  padding: .6rem .9rem; box-sizing: border-box; background: #2a2019; border: 1px solid #6b533c; border-radius: 6px; font-size: .9rem;
+}
+#notice[hidden] { display: none; }
 #hud { position: fixed; top: 1rem; left: 1rem; right: 1rem; display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; pointer-events: none; }
 #hud button { pointer-events: auto; }
 #hud[hidden], #hud button[hidden], #panel[hidden], #game[hidden], #hint[hidden], body:not(.has-3d) #hint { display: none; }
-#hud button, #game button, #panel .tabs button, #enter {
+#hud button[aria-current="true"] { border-color: #f0b36a; }
+#hud button, #game button, #panel .tabs button, #enter, #start, #skip {
   font: inherit; color: inherit; cursor: pointer;
   background: #2a2019e6; border: 1px solid #6b533c; border-radius: 6px; padding: .35rem .8rem;
 }
@@ -31,7 +48,6 @@ body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action:
 .stack { color: #7fc8ff; font-size: .9rem; }
 #panel .tabs { display: flex; gap: .5rem; }
 #panel .tabs button[aria-pressed="true"] { background: #f0b36a; color: #1c1612; }
-#panel [data-tab] > h3 { display: none; }
 #panel h3 { font-size: 1rem; }
 .contact { display: flex; flex-wrap: wrap; gap: 1rem; }
 #game { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: .5rem; }
@@ -39,7 +55,8 @@ body.has-3d #scene { display: block; width: 100vw; height: 100dvh; touch-action:
    It sits at the top and uses 16px text, so phones neither scroll nor zoom to it. */
 #terminal { position: fixed; top: 0; left: 0; }
 #terminal input { width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
-.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
+/* Read out by screen readers but not shown. The panel's tab headings are named by its buttons. */
+.unseen, #panel [data-tab] > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
 
 /* The plain page. Its rules are scoped to #content, so the text panel, which holds
    copies of the same elements, keeps its own look. System fonts and gradients only. */
@@ -117,7 +134,8 @@ body:not(.has-3d) {
   :root { color-scheme: light; }
   body, body:not(.has-3d), body.has-3d { background: #fff; color: #000; overflow: visible; }
   body.has-3d #content { display: block; }
-  #scene, body.has-3d #scene, #hud, #panel, #hint, #game, #enter, #terminal, #content nav { display: none !important; }
+  html.loading body > :not(#loading) { visibility: visible; }
+  #loading, html.loading #loading, #notice, #room, #scene, body.has-3d #scene, #hud, #panel, #hint, #game, #enter, #terminal, #content nav { display: none !important; }
   #content { max-width: none; padding: 0; font-size: 10.5pt; }
   #content header { padding: 0; }
   #content img { display: none; }

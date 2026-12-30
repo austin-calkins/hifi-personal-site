@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import type { createFire } from "./fire";
 import { dressTerrain } from "./outdoors";
 
@@ -7,11 +8,20 @@ import { dressTerrain } from "./outdoors";
  * Names of finished Blender models. Adding "mug" here loads public/models/mug.glb
  * in place of the placeholder group called "mug".
  */
-const MODELS: string[] = ["mug", "keyboard", "mouse", "pc_tower", "desk", "monitor_left", "monitor_right", "cabin", "terrain", "server_rack"];
+export const MODELS: string[] = ["mug", "keyboard", "mouse", "pc_tower", "desk", "monitor_left", "monitor_right", "cabin", "terrain", "server_rack"];
 
-/** Resolves to true once every model is in the scene, or false if any is missing. */
-export async function loadModels(scene: THREE.Scene, anisotropy: number, fire: ReturnType<typeof createFire>): Promise<boolean> {
-  const loader = new GLTFLoader();
+/**
+ * Resolves to true once every model is in the scene, or false if any is missing.
+ * `onSettled` is called as each one loads or fails.
+ */
+export async function loadModels(
+  scene: THREE.Scene,
+  anisotropy: number,
+  fire: ReturnType<typeof createFire>,
+  onSettled: () => void,
+): Promise<boolean> {
+  // The built site's models are compressed. See tools/compress-models.js.
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const loaded = await Promise.all(MODELS.map(async (name) => {
     try {
       const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`);
@@ -48,6 +58,8 @@ export async function loadModels(scene: THREE.Scene, anisotropy: number, fire: R
     } catch (error) {
       console.warn(`Could not load model "${name}"`, error);
       return false;
+    } finally {
+      onSettled();
     }
   }));
   return loaded.every(Boolean);

@@ -1,6 +1,14 @@
-:root { color-scheme: dark; font-family: system-ui, sans-serif; }
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  --card: #221a14;
+  --wood: #6b533c;
+  --amber: #f0b36a;
+}
+/* Whatever else sets an element's display, hidden hides it. */
+[hidden] { display: none !important; }
 body { margin: 0; background: #14100d; color: #f1e8da; line-height: 1.6; }
-a { color: #f0b36a; }
+a { color: var(--amber); }
 #scene { display: none; }
 
 body.has-3d { overflow: hidden; }
@@ -17,27 +25,25 @@ html.loading #loading {
 /* Out of reach of the keyboard while covered. */
 html.loading body > :not(#loading) { visibility: hidden; }
 #loading p { margin: 0; font-size: 1.2rem; }
-#progress { width: min(16rem, 70vw); height: .5rem; accent-color: #f0b36a; }
+#progress { width: min(16rem, 70vw); height: .5rem; accent-color: var(--amber); }
 #notice {
   position: fixed; right: 1rem; bottom: 3.75rem; z-index: 2; max-width: min(22rem, calc(100vw - 2rem)); margin: 0;
-  padding: .6rem .9rem; box-sizing: border-box; background: #2a2019; border: 1px solid #6b533c; border-radius: 6px; font-size: .9rem;
+  padding: .6rem .9rem; box-sizing: border-box; background: #2a2019; border: 1px solid var(--wood); border-radius: 6px; font-size: .9rem;
 }
-#notice[hidden] { display: none; }
 #hud { position: fixed; top: 1rem; left: 1rem; right: 1rem; display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; pointer-events: none; }
 #hud button { pointer-events: auto; }
-#hud[hidden], #hud button[hidden], #panel[hidden], #game[hidden], #hint[hidden], body:not(.has-3d) #hint { display: none; }
-#hud button[aria-current="true"] { border-color: #f0b36a; }
+body:not(.has-3d) #hint { display: none; }
+#hud button[aria-current="true"] { border-color: var(--amber); }
 #hud button, #game button, #panel .tabs button, #enter, #start, #skip {
   font: inherit; color: inherit; cursor: pointer;
-  background: #2a2019e6; border: 1px solid #6b533c; border-radius: 6px; padding: .35rem .8rem;
+  background: #2a2019e6; border: 1px solid var(--wood); border-radius: 6px; padding: .35rem .8rem;
 }
 #enter { position: fixed; bottom: 1rem; right: 1rem; z-index: 2; }
-#enter[hidden] { display: none; }
 #panel {
   position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
   width: min(36rem, calc(100vw - 2rem)); max-height: 40dvh; overflow: auto;
   box-sizing: border-box; padding: 0 1.25rem; background: #1c1612f2;
-  border: 1px solid #6b533c; border-radius: 10px;
+  border: 1px solid var(--wood); border-radius: 10px;
 }
 #hint {
   position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); margin: 0;
@@ -47,7 +53,7 @@ html.loading body > :not(#loading) { visibility: hidden; }
 .meta { color: #bcae9a; margin-top: -1rem; }
 .stack { color: #7fc8ff; font-size: .9rem; }
 #panel .tabs { display: flex; gap: .5rem; }
-#panel .tabs button[aria-pressed="true"] { background: #f0b36a; color: #1c1612; }
+#panel .tabs button[aria-pressed="true"] { background: var(--amber); color: #1c1612; }
 #panel h3 { font-size: 1rem; }
 .contact { display: flex; flex-wrap: wrap; gap: 1rem; }
 #game { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: .5rem; }
@@ -77,9 +83,6 @@ body:not(.has-3d) {
 }
 #content {
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --card: #221a14;
-  --wood: #6b533c;
-  --amber: #f0b36a;
   max-width: 62rem; margin: 0 auto; padding: 0 1.25rem 5rem;
 }
 #content :is(h1, h2, h3, h4) { font-family: var(--serif); line-height: 1.25; text-wrap: balance; }

@@ -17,6 +17,8 @@ export const slugOf = (title: string) => title.trim().toLowerCase().replace(/\s+
 
 const HOME: Route = { view: null, tab: null, entry: null };
 
+export type Router = ReturnType<typeof createRouter>;
+
 export function createRouter() {
   const site = document.querySelector("#content h1")!.textContent!.trim();
   const sections = [...document.querySelectorAll<HTMLElement>("#content section[data-screen]")].map((element) => ({

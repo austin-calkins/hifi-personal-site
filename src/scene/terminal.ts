@@ -1,5 +1,18 @@
-import { BAR, blocksOf, canvasScreen, chrome, HEIGHT, MARGIN, MONO, SANS, textOf, WIDTH, wrap, type Screen } from "./canvas";
 import { slugOf } from "../router";
+import {
+  BAR,
+  blocksOf,
+  canvasScreen,
+  chrome,
+  HEIGHT,
+  MARGIN,
+  MONO,
+  SANS,
+  type Screen,
+  textOf,
+  WIDTH,
+  wrap,
+} from "./canvas";
 import { BOARD, createSnake, type Snake } from "./snake";
 
 export interface Terminal extends Screen {
@@ -30,17 +43,18 @@ export function createTerminal(section: HTMLElement, sections: HTMLElement[]): T
   // The contact links are in the page's header.
   const links = [...document.querySelectorAll<HTMLAnchorElement>("#content .contact a")];
   // A section with tabs is one file for each tab, such as work.txt and personal.txt.
-  const files = new Map(sections.flatMap((s) => {
-    const tabs = [...s.querySelectorAll<HTMLElement>("[data-tab]")];
-    return (tabs.length ? tabs : [s]).map(
-      (e) => [`${slugOf(textOf(e.querySelector(e === s ? "h2" : "h3")!))}.txt`, e] as [string, HTMLElement],
-    );
-  }));
+  const files = new Map(
+    sections.flatMap((s) => {
+      const tabs = [...s.querySelectorAll<HTMLElement>("[data-tab]")];
+      return (tabs.length ? tabs : [s]).map(
+        (e) => [`${slugOf(textOf(e.querySelector(e === s ? "h2" : "h3")!))}.txt`, e] as [string, HTMLElement],
+      );
+    }),
+  );
   const file = `${slugOf(title)}.txt`;
 
   const line = (text: string, color = TEXT, typed = false): Line => ({ text, color, typed });
-  const linkLines = () =>
-    links.map((a) => line(`${textOf(a)}  ${a.host.replace(/^www\./, "")}${a.pathname}`, LINK));
+  const linkLines = () => links.map((a) => line(`${textOf(a)}  ${a.host.replace(/^www\./, "")}${a.pathname}`, LINK));
 
   /** The text of a section, as `cat` prints it. */
   function contents(source: HTMLElement): Line[] {

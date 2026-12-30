@@ -8,6 +8,9 @@ It reads the models in public/models/, gives each a second UV map and writes the
 back, and writes the light maps to public/lightmaps/. It also saves
 blender/bake.blend, the lit room as Cycles sees it, which is not committed.
 
+On the way out, the meshes of each model that share a material are joined, so
+that the site draws the room in fewer calls.
+
 The stage scripts write models without the second UV map, so run this after them.
 
 Things to look at in bake.blend:
@@ -22,6 +25,7 @@ Units are metres and Z is up. A scene position (x, y, z) in Three.js is
 (x, -z, y) here.
 """
 
+import json
 import math
 import sys
 import time
@@ -35,25 +39,27 @@ ROOT = Path(__file__).resolve().parent.parent
 MODELS = ROOT / "public" / "models"
 MAPS = ROOT / "public" / "lightmaps"
 
-# Each group shares one pair of light maps, this many pixels square. The groups
-# and RANGE match src/scene/light.ts.
-GROUPS = {
-    "room": (2048, ["cabin"]),
-    "things": (1024, ["desk", "monitor_left", "monitor_right", "pc_tower",
-                      "keyboard", "mouse", "mug", "server_rack"]),
-}
+# Sizes and places shared with the site, in its coordinates: (x, y, z) there is
+# (x, -z, y) here.
+LAYOUT = json.loads((ROOT / "src" / "scene" / "layout.json").read_text(encoding="utf-8"))
+# Each group of models shares one pair of light maps, this many pixels square.
+GROUPS = {name: (group["size"], group["models"]) for name, group in LAYOUT["lightMaps"]["groups"].items()}
 # The brightest light a map can hold. Anything brighter is clipped to it.
-RANGE = 4.0
+RANGE = LAYOUT["lightMaps"]["range"]
+SCREEN, MONITORS, RACK = LAYOUT["screen"], LAYOUT["monitors"], LAYOUT["rack"]
 
-# Where the site puts models that are not exported where they stand: x, y, the
-# turn about Z and the scale. See src/scene/desk.ts and src/scene/rack.ts.
+# Where the site puts models that are not exported where they stand: x, y, z, the
+# turn about Z and the scale.
 PLACES = {
-    "monitor_left": ((-0.34, 1.6, 0.76), 0.2, 1.0),
-    "monitor_right": ((0.34, 1.6, 0.76), -0.2, 1.0),
-    "server_rack": ((-1.7, 1.6, 0.0), 0.3, 0.85),
+    "monitor_left": ((-MONITORS["x"], -MONITORS["z"], LAYOUT["deskTop"]), MONITORS["turn"], 1.0),
+    "monitor_right": ((MONITORS["x"], -MONITORS["z"], LAYOUT["deskTop"]), -MONITORS["turn"], 1.0),
+    "server_rack": ((RACK["x"], -RACK["z"], 0.0), RACK["turn"], RACK["scale"]),
 }
+# Objects the site finds by name, which are not joined with the rest.
+KEEP = {"flames", "fire_logs"}
 
-# The lights, in the units of the Three.js lights they replace.
+# The lights of the room, which the site sees only through these maps. Strengths
+# are in the units of Three.js lights.
 MOON = {"color": "#bfd0ff", "strength": 1.2, "from": (-8, 10, 12)}
 LAMP = {"color": "#ffb46b", "intensity": 4.0, "at": (-1.4, 0.9, 2.02)}
 FIRE = {"color": "#ff7a2f", "intensity": 2.5, "at": (1.85, 1.25, 0.35)}
@@ -153,7 +159,7 @@ def screens():
     for name in ("monitor_left", "monitor_right"):
         holder = bpy.data.objects[f"place_{name}"]
         mesh = bpy.data.meshes.new(f"screen_{name}")
-        mesh.from_pydata([(x * 0.31, -0.016, 0.29 + z * 0.175) for x, z in
+        mesh.from_pydata([(x * SCREEN["width"] / 2, -SCREEN["z"], SCREEN["y"] + z * SCREEN["height"] / 2) for x, z in
                           ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
         mesh.materials.append(black)
         obj = bpy.data.objects.new(mesh.name, mesh)
@@ -301,9 +307,35 @@ def save(image, path):
     bpy.data.images.remove(out)
 
 
+def combine(name, objects):
+    """Joins the meshes that can be drawn together, leaving one primitive for each
+    material. Returns what there is to export.
+    """
+    kept = [obj for obj in objects if obj.name in KEEP]
+    # Whether something casts a shadow is a property of the whole object. Sorted
+    # before joining, which deletes all but one of each group.
+    groups = {"static": [], "static_no_shadow": []}
+    for obj in objects:
+        if obj.name not in KEEP:
+            groups["static_no_shadow" if obj.get("noShadow") else "static"].append(obj)
+    for suffix, group in groups.items():
+        if len(group) > 1:
+            bpy.ops.object.select_all(action="DESELECT")
+            for obj in group:
+                obj.select_set(True)
+            bpy.context.view_layer.objects.active = group[0]
+            bpy.ops.object.join()
+            # Not the model's own name, which the site gives to the group holding it.
+            group[0].name = group[0].data.name = f"{name}_{suffix}"
+        kept += group[:1]
+    return kept
+
+
 def export(name, objects):
     for obj in objects:
         obj.parent = None  # back to the model's own coordinates
+    bpy.context.view_layer.update()
+    objects = combine(name, objects)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.select_set(True)

@@ -64,7 +64,8 @@ test("the links change the address, and Back and Forward follow", async ({ page 
 
 test("?plain never shows the loading screen or fetches the room", async ({ page }) => {
   const fetched: string[] = [];
-  page.on("request", (r) => /\/(models|lightmaps)\//.test(r.url()) && fetched.push(r.url()));
+  // The room's code, with Three.js, is in a chunk of its own.
+  page.on("request", (r) => /\/(models|lightmaps)\/|\/room-[^/]*\.js/.test(r.url()) && fetched.push(r.url()));
   await page.addInitScript(() => {
     new MutationObserver(() => {
       if (document.documentElement.classList.contains("loading")) document.documentElement.dataset.wasLoading = "";

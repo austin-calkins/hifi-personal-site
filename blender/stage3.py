@@ -20,7 +20,7 @@ from mathutils import Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stage2 import DESK_TOP, ROOT, box, cylinder, join, material  # noqa: E402
+from stage2 import DESK_TOP, LAYOUT, ROOT, box, cylinder, join, material  # noqa: E402
 
 DESK_CENTER = (0.0, 1.45, 0.0)
 # The wood texture covers this many metres along and across the grain.
@@ -186,8 +186,9 @@ def main():
     # In the .blend, stand the monitors where the site puts them.
     for name, side in (("monitor_left", -1), ("monitor_right", 1)):
         obj = models[name][0]
-        obj.location = Vector((side * 0.34, 1.6, DESK_TOP))
-        obj.rotation_euler.z = -side * 0.2
+        place = LAYOUT["monitors"]
+        obj.location = Vector((side * place["x"], -place["z"], DESK_TOP))
+        obj.rotation_euler.z = -side * place["turn"]
 
     bpy.context.preferences.filepaths.save_version = 0  # no .blend1 backup
     bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "blender" / "stage3.blend"),

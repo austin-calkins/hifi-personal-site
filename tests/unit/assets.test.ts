@@ -34,18 +34,29 @@ describe("assets", () => {
     await plugin.closeBundle.call({ info() {} });
 
     await MeshoptDecoder.ready;
-    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder });
+    const io = new NodeIO()
+      .registerExtensions(ALL_EXTENSIONS)
+      .registerDependencies({ "meshopt.decoder": MeshoptDecoder });
     async function describeModel(file: string) {
       const model = (await io.read(file)).getRoot();
       return {
-        nodes: model.listNodes().map((n) => n.getName()).sort(),
-        uvs: model.listMeshes().flatMap((m) => m.listPrimitives().map((p) => `${m.getName()} ${!!p.getAttribute("TEXCOORD_1")}`)).sort(),
+        nodes: model
+          .listNodes()
+          .map((n) => n.getName())
+          .sort(),
+        uvs: model
+          .listMeshes()
+          .flatMap((m) => m.listPrimitives().map((p) => `${m.getName()} ${!!p.getAttribute("TEXCOORD_1")}`))
+          .sort(),
       };
     }
     for (const name of MODELS) {
       const before = await describeModel(join(models, `${name}.glb`));
       expect(await describeModel(join(folder, "models", `${name}.glb`)), name).toEqual(before);
-      expect(before.uvs.some((uv) => uv.endsWith("true")), `${name} has no second UV map`).toBe(name !== "terrain");
+      expect(
+        before.uvs.some((uv) => uv.endsWith("true")),
+        `${name} has no second UV map`,
+      ).toBe(name !== "terrain");
     }
   }, 60_000);
 });

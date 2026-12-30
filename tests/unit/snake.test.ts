@@ -12,9 +12,13 @@ const step = (game: Snake, times = 1) => {
 /** What is on the board, read back from what gets drawn: the food, then the snake, head first. */
 function look(game: Snake) {
   const cells: [number, number][] = [];
-  game.draw(fakeContext((name, args) => {
-    if (name === "roundRect") cells.push([((args[0] as number) - 2) / CELL, ((args[1] as number) - 2) / CELL]);
-  }), 0, 0);
+  game.draw(
+    fakeContext((name, args) => {
+      if (name === "roundRect") cells.push([((args[0] as number) - 2) / CELL, ((args[1] as number) - 2) / CELL]);
+    }),
+    0,
+    0,
+  );
   const [food, ...body] = cells;
   return { food, head: body[0], length: body.length };
 }

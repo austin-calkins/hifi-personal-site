@@ -15,8 +15,16 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("addresses", () => {
   const paths = [
-    "/", "/window", "/about", "/projects", "/projects/work", "/projects/personal",
-    "/projects/work/jb-hunt", "/projects/personal/this-site", "/homelab", "/homelab/networking",
+    "/",
+    "/window",
+    "/about",
+    "/projects",
+    "/projects/work",
+    "/projects/personal",
+    "/projects/work/jb-hunt",
+    "/projects/personal/this-site",
+    "/homelab",
+    "/homelab/networking",
   ];
   it.each(paths)("%s round trips", (path) => {
     const router = routerAt(path);
@@ -30,8 +38,14 @@ describe("addresses", () => {
   });
 
   it.each([
-    "/nope", "/about/nope", "/projects/nope", "/projects/work/nope", "/projects/personal/jb-hunt",
-    "/projects/jb-hunt", "/homelab/networking/more", "/window/more",
+    "/nope",
+    "/about/nope",
+    "/projects/nope",
+    "/projects/work/nope",
+    "/projects/personal/jb-hunt",
+    "/projects/jb-hunt",
+    "/homelab/networking/more",
+    "/window/more",
   ])("%s is unknown and corrected to /", (path) => {
     expect(routerAt(path).route.view).toBeNull();
     expect(address()).toBe("/");
@@ -42,28 +56,36 @@ describe("addresses", () => {
     expect(address()).toBe("/homelab");
   });
 
-  it.each([["/#about", "/about"], ["/#projects", "/projects"], ["/#homelab", "/homelab"]])(
-    "redirects the old link %s",
-    (old, path) => {
-      routerAt(old);
-      expect(address()).toBe(path);
-    },
-  );
+  it.each([
+    ["/#about", "/about"],
+    ["/#projects", "/projects"],
+    ["/#homelab", "/homelab"],
+  ])("redirects the old link %s", (old, path) => {
+    routerAt(old);
+    expect(address()).toBe(path);
+  });
 
   it("sets the title", () => {
-    const titles = ["/", "/window", "/homelab", "/projects/work", "/projects/work/jb-hunt"]
-      .map((path) => (routerAt(path), document.title));
+    const titles = ["/", "/window", "/homelab", "/projects/work", "/projects/work/jb-hunt"].map(
+      (path) => (routerAt(path), document.title),
+    );
     expect(titles).toEqual([
-      "Austin Calkins", "Window · Austin Calkins", "Homelab · Austin Calkins",
-      "Projects: Work · Austin Calkins", "J.B. Hunt · Austin Calkins",
+      "Austin Calkins",
+      "Window · Austin Calkins",
+      "Homelab · Austin Calkins",
+      "Projects: Work · Austin Calkins",
+      "J.B. Hunt · Austin Calkins",
     ]);
   });
 
   it("takes a new section and tab from the page", () => {
-    document.querySelector("#content")!.insertAdjacentHTML("beforeend", `
+    document.querySelector("#content")!.insertAdjacentHTML(
+      "beforeend",
+      `
       <section id="talks" data-screen="extra"><h2>Talks</h2>
         <div data-tab><h3>Given Lately</h3><article id="a-talk"><h4>A talk</h4></article></div>
-      </section>`);
+      </section>`,
+    );
     const router = routerAt("/talks/given-lately/a-talk");
     expect(address()).toBe("/talks/given-lately/a-talk");
     expect(router.element(router.route)!.id).toBe("a-talk");

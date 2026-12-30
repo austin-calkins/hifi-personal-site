@@ -1,5 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { Window } from "happy-dom";
+import { slugOf } from "../src/router.ts";
 
 /**
  * A Vite plugin that writes a copy of the built index.html for each address, with
@@ -21,7 +23,7 @@ export function routePages() {
     async closeBundle() {
       const html = await readFile(join(out, "index.html"), "utf8");
       const origin = (process.env.SITE_URL ?? "").replace(/\/+$/, "");
-      const pages = routes(html);
+      const pages = await routes(html);
       for (const page of pages) {
         const file = join(out, `${page.path.slice(1) || "index"}.html`);
         await mkdir(dirname(file), { recursive: true });
@@ -33,62 +35,73 @@ export function routePages() {
   };
 }
 
-// The text stays as it is in the HTML, with its entities, ready to go back into HTML.
-const text = (html = "") => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-const first = (html, pattern) => text(html.match(pattern)?.[1]);
-const slugOf = (title) => title.toLowerCase().replace(/\s+/g, "-");
-const headings = (html) => [...html.matchAll(/<h4>([\s\S]*?)<\/h4>/g)].map((m) => text(m[1])).join(", ");
+const text = (element) => element?.textContent.replace(/\s+/g, " ").trim() ?? "";
+const all = (parent, selector) => [...parent.querySelectorAll(selector)];
+const headings = (parent) => all(parent, "h4").map(text).join(", ");
 /** The first paragraph that is not a date or a list of tools, or else the first list. */
-const summary = (html) =>
-  first(html, /<p>([\s\S]*?)<\/p>/) ||
-  [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => text(m[1])).join(", ");
+const summary = (parent) => text(parent.querySelector("p:not([class])")) || all(parent, "li").map(text).join(", ");
 
 /** Each address, with what to call it and how to describe it. */
-function routes(html) {
-  const site = first(html, /<h1>([\s\S]*?)<\/h1>/);
-  const pages = [];
-  const add = (path, name, description) =>
-    pages.push({ path, title: name ? `${name} · ${site}` : site, description });
-  const entries = (path, body) => {
-    for (const [, id, article] of body.matchAll(/<article id="([^"]+)">([\s\S]*?)<\/article>/g))
-      add(`${path}/${id}`, first(article, /<h[34]>([\s\S]*?)<\/h[34]>/), summary(article));
-  };
+async function routes(html) {
+  // Only read, so nothing in it is run or fetched.
+  const window = new Window({
+    settings: {
+      disableJavaScriptEvaluation: true,
+      disableJavaScriptFileLoading: true,
+      disableCSSFileLoading: true,
+      handleDisabledFileLoadingAsSuccess: true,
+    },
+  });
+  try {
+    const content = new window.DOMParser().parseFromString(html, "text/html").querySelector("#content");
+    const site = text(content.querySelector("h1"));
+    const pages = [];
+    const add = (path, name, description) =>
+      pages.push({ path, title: name ? `${name} · ${site}` : site, description });
+    const entries = (path, parent) => {
+      for (const article of all(parent, "article[id]"))
+        add(`${path}/${article.id}`, text(article.querySelector("h3, h4")), summary(article));
+    };
 
-  add("/", "", `${site}, ${first(html, /<p class="role">([\s\S]*?)<\/p>/)}`);
-  add("/window", "Window", "The view from the cabin window: snowy pines and mountains.");
-  for (const [, attributes, body] of html.matchAll(/<section\s([^>]*data-screen[^>]*)>([\s\S]*?)<\/section>/g)) {
-    const path = `/${attributes.match(/\bid="([^"]+)"/)[1]}`;
-    const title = first(body, /<h2>([\s\S]*?)<\/h2>/);
-    const tabs = body.split(/<div data-tab\b[^>]*>/).slice(1);
-    add(path, title, tabs.length ? headings(body) : summary(body));
-    if (!tabs.length) entries(path, body);
-    for (const tab of tabs) {
-      const name = first(tab, /<h3>([\s\S]*?)<\/h3>/);
-      add(`${path}/${slugOf(name)}`, `${title}: ${name}`, headings(tab));
-      entries(`${path}/${slugOf(name)}`, tab);
+    add("/", "", `${site}, ${text(content.querySelector(".role"))}`);
+    add("/window", "Window", "The view from the cabin window: snowy pines and mountains.");
+    for (const section of all(content, "section[data-screen]")) {
+      const path = `/${section.id}`;
+      const title = text(section.querySelector("h2"));
+      const tabs = all(section, "[data-tab]");
+      add(path, title, tabs.length ? headings(section) : summary(section));
+      if (!tabs.length) entries(path, section);
+      for (const tab of tabs) {
+        const name = text(tab.querySelector("h3"));
+        add(`${path}/${slugOf(name)}`, `${title}: ${name}`, headings(tab));
+        entries(`${path}/${slugOf(name)}`, tab);
+      }
     }
+    return pages;
+  } finally {
+    await window.happyDOM.close();
   }
-  return pages;
 }
 
+const escapeHtml = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
 function withTags(html, { path, title, description }, origin) {
-  const attribute = (value) => value.replace(/"/g, "&quot;");
   const tags = [
-    `<meta name="description" content="${attribute(description)}" />`,
+    `<meta name="description" content="${escapeHtml(description)}" />`,
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:title" content="${attribute(title)}" />`,
-    `<meta property="og:description" content="${attribute(description)}" />`,
+    `<meta property="og:title" content="${escapeHtml(title)}" />`,
+    `<meta property="og:description" content="${escapeHtml(description)}" />`,
   ];
   if (origin) {
     tags.push(
-      `<link rel="canonical" href="${attribute(origin + path)}" />`,
-      `<meta property="og:url" content="${attribute(origin + path)}" />`,
-      `<meta property="og:image" content="${attribute(origin)}/room.webp" />`,
+      `<link rel="canonical" href="${escapeHtml(origin + path)}" />`,
+      `<meta property="og:url" content="${escapeHtml(origin + path)}" />`,
+      `<meta property="og:image" content="${escapeHtml(origin)}/room.webp" />`,
       `<meta name="twitter:card" content="summary_large_image" />`,
     );
   }
   // Functions, so that a $ in the text is not read as a pattern.
   return html
-    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${title}</title>`)
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
     .replace("</head>", () => `  ${tags.join("\n    ")}\n  </head>`);
 }

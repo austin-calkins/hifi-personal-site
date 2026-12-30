@@ -1,0 +1,34 @@
+{
+  "wallZ": -2,
+  "window": { "width": 2.8, "sill": 1.0, "top": 2.45 },
+  "deskTop": 0.76,
+  "screen": { "width": 0.62, "height": 0.35, "y": 0.29, "z": 0.016 },
+  "monitors": { "x": 0.34, "z": -1.6, "turn": 0.2 },
+  "rack": {
+    "x": -1.7,
+    "z": -1.6,
+    "turn": 0.3,
+    "scale": 0.85,
+    "width": 0.5,
+    "height": 0.9,
+    "depth": 0.42,
+    "units": {
+      "ups": { "y": 0.08, "height": 0.13 },
+      "shelf": { "y": 0.22, "height": 0.26 },
+      "server": { "y": 0.5, "height": 0.13 },
+      "cables": { "y": 0.65, "height": 0.06 },
+      "switch": { "y": 0.72, "height": 0.06 }
+    }
+  },
+  "haze": "#5b6f99",
+  "lightMaps": {
+    "range": 4,
+    "groups": {
+      "room": { "size": 2048, "models": ["cabin"] },
+      "things": {
+        "size": 1024,
+        "models": ["desk", "monitor_left", "monitor_right", "pc_tower", "keyboard", "mouse", "mug", "server_rack"]
+      }
+    }
+  }
+}

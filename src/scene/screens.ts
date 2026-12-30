@@ -1,11 +1,11 @@
 import { createTabs, type Tabbed } from "./projects";
-import type { Screen } from "./canvas";
 import { createTerminal, type Terminal } from "./terminal";
 
-/** Builds the screen for a section, chosen by its data-app attribute. */
-export function createScreen(section: HTMLElement, sections: HTMLElement[]): Screen | Terminal | Tabbed {
-  return section.dataset.app === "tabs" ? createTabs(section) : createTerminal(section, sections);
-}
+export type ScreenApp = { app: "tabs"; screen: Tabbed } | { app: "terminal"; screen: Terminal };
 
-export const isTerminal = (screen: Screen): screen is Terminal => "run" in screen;
-export const isTabbed = (screen: Screen): screen is Tabbed => "select" in screen;
+/** Builds the screen for a section, chosen by its data-app attribute. */
+export function createScreen(section: HTMLElement, sections: HTMLElement[]): ScreenApp {
+  return section.dataset.app === "tabs"
+    ? { app: "tabs", screen: createTabs(section) }
+    : { app: "terminal", screen: createTerminal(section, sections) };
+}

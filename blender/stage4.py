@@ -348,10 +348,11 @@ def walls(mats, logs):
             else:
                 strip(ROOM_W, (0, WALL_Y - 0.05, seam))
 
-    # Fill the gap under the bottom logs.
-    strip(ROOM_W, (0, WALL_Y, 0.03))
+    # Fill the gap under the bottom logs, reaching below the floor so that no
+    # slit is left where they meet.
+    parts.append(box((ROOM_W, 0.02, 0.09), (0, WALL_Y, 0.015), chink))
     for s in (-1, 1):
-        strip(ROOM_D, (s * ROOM_W / 2, WALL_Y - ROOM_D / 2, 0.03), along_y=True)
+        parts.append(box((0.02, ROOM_D, 0.09), (s * ROOM_W / 2, WALL_Y - ROOM_D / 2, 0.015), chink))
 
     # The side walls sit half a row off, so their ends notch between the others.
     for row in range(math.ceil(ROOM_H / ROW)):

@@ -126,6 +126,18 @@ tools/
   compress-models.js  Shrinks the models during the build
 ```
 
+## Branches
+
+| Branch | What it holds |
+| --- | --- |
+| `main` | The site as deployed. Merging into it publishes `latest`. |
+| `develop` | Work in progress and experiments. Nothing here is published. |
+| Feature branches | One change each, started from `develop` and merged back by pull request. |
+
+- **Releasing:** open a pull request from `develop` into `main` and merge it with a merge commit, not a squash, so the two branches keep a shared history. To give the release a version number, tag `main` afterwards, such as `v1.1.0`. Only tag commits on `main`, because any version tag also moves `latest`.
+- **Urgent fixes:** branch from `main`, merge into `main`, then merge `main` into `develop`.
+- **Dropping an experiment:** keep risky ones on their own feature branch until they are wanted, so that `develop` can still be released.
+
 ## Deploying
 
 The site is packaged as a Docker image: nginx serving the built files on port 8080, as a non-root user.
@@ -145,7 +157,7 @@ Then open <http://localhost:8080>.
 | --- | --- |
 | Push to `main` | `latest`, `main`, `sha-<commit>` |
 | Tag such as `v1.2.3` | `1.2.3`, `1.2`, `latest`, `sha-<commit>` |
-| Pull request to `main` | Built to check it, not pushed |
+| Pull request to `main` or `develop` | Built to check it, not pushed |
 
 It needs two settings in the GitHub repository, under **Settings → Secrets and variables → Actions**:
 

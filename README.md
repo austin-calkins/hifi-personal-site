@@ -135,12 +135,22 @@ docker build -t hifi-personal-site .
 docker run --rm -p 8080:8080 hifi-personal-site
 ```
 
-Then open <http://localhost:8080>. To publish it, tag the image for your registry and push it:
+Then open <http://localhost:8080>.
 
-```sh
-docker tag hifi-personal-site <registry>/hifi-personal-site:0.1.0
-docker push <registry>/hifi-personal-site:0.1.0
-```
+### Publishing to Docker Hub
+
+[`.github/workflows/docker.yml`](.github/workflows/docker.yml) builds the image on GitHub Actions and pushes it to `<username>/hifi-personal-site`:
+
+| Event | Image tags |
+| --- | --- |
+| Push to `main` | `latest`, `main`, `sha-<commit>` |
+| Tag such as `v1.2.3` | `1.2.3`, `1.2`, `latest`, `sha-<commit>` |
+| Pull request to `main` | Built to check it, not pushed |
+
+It needs two settings in the GitHub repository, under **Settings → Secrets and variables → Actions**:
+
+- a variable `DOCKERHUB_USERNAME`: your Docker Hub username
+- a secret `DOCKERHUB_TOKEN`: a Docker Hub access token with read and write access
 
 TLS and the public hostname are left to the reverse proxy or ingress in front of the container.
 

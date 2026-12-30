@@ -6,3 +6,4 @@ blender
 *.blend
 *.blend1
 .devcontainer
+.github

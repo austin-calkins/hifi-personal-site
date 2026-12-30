@@ -18,7 +18,7 @@ The earlier build plan, including the Blender coordinates for each model, is in 
 
 Adding `?plain` to any of these, such as `/homelab?plain`, lands on the plain page.
 
-The names come from `index.html`: a section's `id`, and a tab's `<h3>` in lower case. A new section or tab needs no new route code, only an nginx entry (stage 1). The `window` route is the exception, as it has no section.
+The names come from `index.html`: a section's `id`, and a tab's `<h3>` in lower case. A new section or tab needs no new route code: the build writes its page, which is what nginx serves (stage 5). The `window` route is the exception, as it has no section.
 
 ## Decisions
 
@@ -35,32 +35,32 @@ Not in scope: addresses for terminal commands, the snake game, camera angles or 
 
 ## Stage 1: Addresses in the room
 
-- [ ] Add `src/router.ts` with no Three.js in it: turns a path into `{ view, tab }` and back, using the names in `index.html`. An unknown path gives the home view and is corrected to `/`. A trailing slash is accepted.
-- [ ] In `src/main.ts`, split `focus(view)` in two: `navigate(route)` writes the history entry, and `focus` only moves the camera and fills the panel.
-- [ ] Send every way of changing view through `navigate`: the menu buttons, clicking the monitors, rack and window, and Escape. Escape during a game still only quits the game.
-- [ ] Send both ways of changing tab through it too: `selectTab` and a click on the canvas (which calls `tabbed.click` directly today).
-- [ ] On `popstate`, apply the route without writing history.
-- [ ] Apply the address on first load. `show3d(true)` calls `focus(null)` today, which would lose it, so it must restore the current route.
-- [ ] Set `document.title` for each route, such as `Homelab · Austin Calkins`.
-- [ ] In `nginx.conf`, serve `index.html` for the routes above, keeping `Cache-Control: no-cache`. List the routes rather than falling back for every path, so that missing files stay 404. Vite's dev and preview servers already fall back.
+- [x] Add `src/router.ts` with no Three.js in it: turns a path into `{ view, tab }` and back, using the names in `index.html`. An unknown path gives the home view and is corrected to `/`. A trailing slash is accepted.
+- [x] In `src/main.ts`, split `focus(view)` in two: `navigate(route)` writes the history entry, and `focus` only moves the camera and fills the panel.
+- [x] Send every way of changing view through `navigate`: the menu buttons, clicking the monitors, rack and window, and Escape. Escape during a game still only quits the game.
+- [x] Send both ways of changing tab through it too: `selectTab` and a click on the canvas (which calls `tabbed.click` directly today).
+- [x] On `popstate`, apply the route without writing history.
+- [x] Apply the address on first load. `show3d(true)` calls `focus(null)` today, which would lose it, so it must restore the current route.
+- [x] Set `document.title` for each route, such as `Homelab · Austin Calkins`.
+- [x] In `nginx.conf`, serve `index.html` for the routes above, keeping `Cache-Control: no-cache`. Don't fall back for every path, so that missing files stay 404. Since stage 5, nginx serves each route's own page instead of holding a list of routes. Vite's dev and preview servers already fall back.
 
 **Done when:** each route opens the right view after a reload, Back and Forward move the camera, and both work in the Docker image.
 
 ## Stage 2: The plain page
 
-- [ ] On the plain page, scroll to the current route's section or tab, including after the frame rate check gives up on the room.
-- [ ] Make the `<nav>` links update the path. Keep their `href="#about"` form in the HTML, so they still work without JavaScript.
-- [ ] Redirect old `/#about`, `/#projects` and `/#homelab` links to the new paths.
-- [ ] "Plain page" and "View the room" keep the current route.
-- [ ] Support `?plain`: the inline script in `index.html` leaves off the `loading` class, which `src/main.ts` already reads as "start on the plain page". The router keeps the parameter as described above.
+- [x] On the plain page, scroll to the current route's section or tab, including after the frame rate check gives up on the room.
+- [x] Make the `<nav>` links update the path. Keep their `href="#about"` form in the HTML, so they still work without JavaScript.
+- [x] Redirect old `/#about`, `/#projects` and `/#homelab` links to the new paths.
+- [x] "Plain page" and "View the room" keep the current route.
+- [x] Support `?plain`: the inline script in `index.html` leaves off the `loading` class, which `src/main.ts` already reads as "start on the plain page". The router keeps the parameter as described above.
 
 **Done when:** switching between the room and the page keeps your place, and old `#` links still work.
 
 ## Stage 3: Focus and announcements
 
-- [ ] A deep link to `/about` focuses the prompt on a desktop, and not on a phone. "Enter the room" focuses the Room button today, which would take focus away again.
-- [ ] Back and Forward announce the view, and never leave focus on something hidden.
-- [ ] Back during a game quits it cleanly.
+- [x] A deep link to `/about` focuses the prompt on a desktop, and not on a phone. "Enter the room" focuses the Room button today, which would take focus away again.
+- [x] Back and Forward announce the view, and never leave focus on something hidden.
+- [x] Back during a game quits it cleanly.
 
 **Done when:** every route can be reached and left with the keyboard alone, and on a phone.
 
@@ -68,9 +68,9 @@ Not in scope: addresses for terminal commands, the snake game, camera angles or 
 
 For sharing one job or project, such as `/projects/work/jb-hunt` or `/homelab/networking`.
 
-- [ ] Give each `<article>` an `id` in `index.html`, rather than deriving it from its heading, so that rewording a heading does not break a link.
-- [ ] Scroll the text panel, the monitor timeline and the plain page to the entry. The timeline in `src/scene/projects.ts` needs a way to scroll to an entry by index.
-- [ ] Add a "copy link" control beside each entry in the panel.
+- [x] Give each `<article>` an `id` in `index.html`, rather than deriving it from its heading, so that rewording a heading does not break a link.
+- [x] Scroll the text panel, the monitor timeline and the plain page to the entry. The timeline in `src/scene/projects.ts` needs a way to scroll to an entry by index.
+- [x] Add a "copy link" control beside each entry in the panel.
 
 **Done when:** an entry's link opens with that entry in view.
 
@@ -78,7 +78,7 @@ For sharing one job or project, such as `/projects/work/jb-hunt` or `/homelab/ne
 
 Chat apps and search engines mostly read the HTML without running it, so stages 1 to 4 give every link the same preview.
 
-- [ ] At build time, write a copy of `index.html` for each route with its own title, description, canonical URL and Open Graph tags, and have nginx serve it.
+- [x] At build time, write a copy of `index.html` for each route with its own title, description, canonical URL and Open Graph tags, and have nginx serve it.
 
 **Done when:** a pasted link to `/homelab` previews as Homelab.
 
@@ -94,4 +94,4 @@ There are no tests yet. For each stage, run `npm run typecheck`, then check in `
 
 ## Afterwards
 
-- [ ] Update `README.md` with the routes, and `CLAUDE.md`, which still points to this file for Blender coordinates.
+- [x] Update `README.md` with the routes, and `CLAUDE.md`, which still points to this file for Blender coordinates.

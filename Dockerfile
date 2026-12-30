@@ -4,7 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build
+# The public address, such as https://example.com, for link previews.
+ARG SITE_URL
+RUN SITE_URL="$SITE_URL" npm run build
 
 # Serve it with nginx, running as a non-root user on port 8080
 FROM nginxinc/nginx-unprivileged:stable-alpine

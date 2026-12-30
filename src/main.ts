@@ -4,6 +4,7 @@ import { createCabin, WALL_Z, WINDOW } from "./scene/cabin";
 import { createDesk, SCREEN } from "./scene/desk";
 import { createFire } from "./scene/fire";
 import { isSoftwareRendered, watchFrameRate } from "./quality";
+import { createRouter, type Route, type Side, type View } from "./router";
 import { LIGHT_MAPS, loadLight } from "./scene/light";
 import { loadModels, MODELS } from "./scene/models";
 import { createOutdoors } from "./scene/outdoors";
@@ -12,9 +13,6 @@ import { createRack, RACK } from "./scene/rack";
 import { createScreen, isTabbed, isTerminal } from "./scene/screens";
 import type { Terminal } from "./scene/terminal";
 import { createSound } from "./sound";
-
-type Side = "left" | "right" | "rack";
-type View = Side | "window";
 
 const FIRE = 2.5; // brightness of the fire light
 // Where the visitor stands to look out, and how far they can turn from there (radians).
@@ -41,6 +39,47 @@ const sections = {
 };
 const contact = document.querySelector<HTMLElement>("#content .contact")!;
 const titleOf = (side: Side) => sections[side].querySelector("h2")!.textContent!;
+
+const router = createRouter();
+const inRoom = () => document.body.classList.contains("has-3d");
+// Set once there is a room to show routes in.
+let showInRoom: (route: Route) => void = () => {};
+
+/** Scrolls the plain page to a route's part of it. */
+const scrollPlain = (route: Route) => router.element(route)?.scrollIntoView({ behavior: "instant" });
+
+/** Moves the keyboard to a part of the plain page, as following a link to it would. */
+function focusPlain(element = router.element(router.route) ?? content) {
+  if (element !== content) element.tabIndex = -1;
+  element.focus({ preventScroll: true });
+}
+
+router.listen((route) => {
+  if (inRoom()) {
+    router.dropPlain();
+    showInRoom(route);
+  } else {
+    if (router.element(route)) scrollPlain(route);
+    else scrollTo({ top: 0, behavior: "instant" });
+    focusPlain();
+  }
+});
+
+// The links stay as #about in the page, for visitors without JavaScript.
+for (const link of content.querySelectorAll<HTMLAnchorElement>("nav a")) {
+  const route = router.parse(link.hash.slice(1));
+  if (!route) continue;
+  link.href = router.pathOf(route);
+  link.addEventListener("click", (e) => {
+    // Left to the browser, to open in a new tab or window.
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    router.navigate(route);
+    const element = router.element(route)!;
+    element.scrollIntoView();
+    focusPlain(element);
+  });
+}
 
 // Without WebGL the renderer throws, and the plain HTML page stays on screen.
 function start() {
@@ -90,7 +129,7 @@ function start() {
   const goal = { position: home.position.clone(), target: home.target.clone() };
   const target = home.target.clone();
   camera.position.copy(home.position);
-  let focused: View | null = null;
+  let focused: View = null;
   // Which way the visitor is looking out of the window.
   const look = { yaw: 0, pitch: 0 };
 
@@ -153,6 +192,12 @@ function start() {
     // The About panel borrows the contact links from the page's header.
     if (sections[side].dataset.app === "terminal") panel.append(contact.cloneNode(true));
     panel.scrollTop = 0;
+    for (const article of panel.querySelectorAll<HTMLElement>("article[id]")) {
+      // The plain page keeps the id; this is a copy of it.
+      article.dataset.entry = article.id;
+      article.removeAttribute("id");
+      article.prepend(copyButton(side, article));
+    }
     const tabs = [...panel.querySelectorAll<HTMLElement>("[data-tab]")];
     if (!tabs.length) return;
     const bar = document.createElement("div");
@@ -175,15 +220,68 @@ function start() {
   }
 
   function selectTab(tab: number) {
-    if (tab === tabbed!.tab) return;
+    const before = tabbed!.tab;
     tabbed!.select(tab);
+    if (tabbed!.tab === before) return;
+    router.navigate({ view: tabbedSide!, tab: tabbed!.tab, entry: null });
     showTab();
     panel.scrollTop = 0;
     // The panel's height can change with the tab, and the camera fits around it.
     aim();
   }
 
-  function focus(view: View | null) {
+  /** A button that copies the address of one entry. */
+  function copyButton(side: Side, article: HTMLElement) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "copy-link";
+    b.textContent = "Copy link";
+    b.setAttribute("aria-label", `Copy link to ${article.querySelector("h3, h4")!.textContent}`);
+    b.addEventListener("click", async () => {
+      const route = { view: side, tab: side === tabbedSide ? tabbed!.tab : null, entry: article.dataset.entry! };
+      try {
+        await navigator.clipboard.writeText(new URL(router.pathOf(route), location.origin).href);
+        b.textContent = "Copied";
+        announcer.textContent = "Link copied.";
+      } catch {
+        // Browsers only allow copying on a secure connection.
+        router.navigate(route);
+        b.textContent = "See address bar";
+        announcer.textContent = "The link is in the address bar.";
+      }
+      setTimeout(() => (b.textContent = "Copy link"), 2000);
+    });
+    return b;
+  }
+
+  /** Scrolls the text panel, and the screen if it has a timeline, to one entry. */
+  function reveal(entry: string) {
+    const article = panel.querySelector<HTMLElement>(`[data-entry="${entry}"]`)!;
+    panel.scrollTop = article.offsetTop - 8;
+    if (focused === tabbedSide) tabbed!.reveal([...article.parentElement!.querySelectorAll("article")].indexOf(article));
+  }
+
+  /** Shows a route without writing it to the address bar. */
+  function show(route: Route) {
+    if (tabbed && route.view === tabbedSide) tabbed.select(route.tab ?? 0);
+    focus(route.view);
+    if (route.entry) reveal(route.entry);
+  }
+  showInRoom = show;
+
+  function navigate(route: Route) {
+    router.navigate(route);
+    show(route);
+  }
+
+  /** Goes to a view, leaving the monitor on the tab it was showing. */
+  function go(view: View) {
+    if (view === router.route.view) return navigate(router.route);
+    navigate({ view, tab: view === tabbedSide && tabbed!.tab ? tabbed!.tab : null, entry: null });
+  }
+
+  /** Moves the camera to a view and fills the panel. */
+  function focus(view: View) {
     const previous = focused;
     // Whether the keyboard is in something that is about to go away.
     const stranded = !!document.activeElement?.closest("#panel, #terminal, #game");
@@ -201,11 +299,14 @@ function start() {
     viewButtons.forEach((b, v) => b.setAttribute("aria-current", `${v === view}`));
     if (input && view === terminalSide) input.enter();
     arrange();
-    if (view === previous) return;
     // The canvas says nothing to a screen reader, so say where the camera went.
-    announcer.textContent = side ? `${titleOf(side)}. The details are in the ${titleOf(side)} region.`
-      : view ? hint.textContent : "The whole room.";
-    if (stranded && !side) viewButtons.get(previous)!.focus();
+    if (view !== previous) {
+      announcer.textContent = side ? `${titleOf(side)}. The details are in the ${titleOf(side)} region.`
+        : view ? hint.textContent : "The whole room.";
+    }
+    const active = document.activeElement;
+    if (stranded && (!active || active === document.body || active.closest("[hidden]")))
+      viewButtons.get(side ? view : previous)!.focus();
   }
 
   const button = (label: string, onClick: () => void) => {
@@ -217,10 +318,10 @@ function start() {
     return b;
   };
   const sound = createSound();
-  const viewButtons = new Map<View | null, HTMLButtonElement>(
+  const viewButtons = new Map<View, HTMLButtonElement>(
     ([null, "window", "left", "right", "rack"] as const).map((view) => {
       const label = view === null ? "Room" : view === "window" ? "Window" : titleOf(view);
-      return [view, button(label, () => focus(view))];
+      return [view, button(label, () => go(view))];
     }),
   );
   const soundButton = button("Sound off", () => {
@@ -230,35 +331,41 @@ function start() {
   soundButton.hidden = !window.AudioContext;
   button("Plain page", () => {
     show3d(false);
-    content.focus({ preventScroll: true });
+    focusPlain();
   });
   const keyboardButton = button("Keyboard", () => input?.openKeyboard());
   keyboardButton.hidden = true;
   // The loading screen stays up until the visitor chooses to go in. Asking for
   // the room from the plain page is that choice too.
   let entered = false;
+  /** Puts the keyboard where the current view wants it: a desktop's terminal takes typing at once. */
+  function arrive() {
+    if (input && focused === terminalSide && !input.touch) input.enter();
+    else viewButtons.get(focused)!.focus();
+  }
   startButton.addEventListener("click", () => {
     entered = true;
     run();
-    viewButtons.get(null)!.focus();
+    arrive();
   });
   enter.addEventListener("click", () => {
     entered = true;
     show3d(true);
-    viewButtons.get(null)!.focus();
+    arrive();
   });
   document.querySelector("#skip")!.addEventListener("click", () => {
     show3d(false);
-    content.focus({ preventScroll: true });
+    focusPlain();
   });
   document.querySelector("#room h1")!.textContent = content.querySelector("h1")!.textContent;
   const arrows: Record<string, [number, number]> = {
     ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.07], ArrowDown: [0, -0.07],
   };
   addEventListener("keydown", (e) => {
+    if (!inRoom() || root.classList.contains("loading")) return;
     // Escape quits a game first, and then leaves the monitor.
     if (e.key === "Escape") {
-      if (!input?.stop()) focus(null);
+      if (!input?.stop()) go(null);
     } else if (focused === "window" && e.key in arrows) turn(...arrows[e.key]);
     else if (focused === terminalSide) input?.key(e);
     else if (tabbed && focused === tabbedSide) {
@@ -282,7 +389,7 @@ function start() {
     raycaster.setFromCamera(pointer, camera);
     return raycaster.intersectObjects([desk.group, rack.group, glass])[0];
   };
-  const viewAt = (e: MouseEvent): View | null => {
+  const viewAt = (e: MouseEvent): View => {
     const hit = hitAt(e)?.object;
     if (hit === desk.screens.left) return "left";
     if (hit === desk.screens.right) return "right";
@@ -337,16 +444,11 @@ function start() {
     if (dragged >= 5) return;
     if (tabbed && focused === tabbedSide && view === tabbedSide) {
       const { x, y } = hitAt(e).uv!;
-      const before = tabbed.tab;
-      tabbed.click(x, y);
-      if (tabbed.tab !== before) {
-        showTab();
-        panel.scrollTop = 0;
-        aim();
-      }
+      const tab = tabbed.tabAt(x, y);
+      if (tab !== null) selectTab(tab);
       return;
     }
-    focus(view);
+    go(view);
   });
 
   function resize() {
@@ -426,6 +528,8 @@ function start() {
     startButton.hidden = false;
     run();
     if (root.classList.contains("loading")) startButton.focus();
+    // Asked for from the plain page, so there was no button to press.
+    else if (entered && inRoom()) arrive();
   }
 
   /** Renders the room once it is wanted, ready and entered, and shows the loading screen until then. */
@@ -442,10 +546,16 @@ function start() {
     document.body.classList.toggle("has-3d", on);
     hud.hidden = !on;
     enter.hidden = on;
-    if (on) notice.hidden = true;
-    focus(null);
+    if (on) {
+      notice.hidden = true;
+      router.dropPlain();
+      // The room must not stay scrolled to where the page was.
+      scrollTo({ top: 0, behavior: "instant" });
+      show(router.route);
+    } else focus(null);
     sound.setInRoom(on);
     run();
+    if (!on) scrollPlain(router.route);
   }
 
   // The visitor may have skipped to the plain page before this script arrived.
@@ -460,4 +570,5 @@ try {
   console.warn("3D scene unavailable, showing the plain page", error);
   document.body.classList.remove("has-3d");
   root.classList.remove("loading");
+  scrollPlain(router.route);
 }

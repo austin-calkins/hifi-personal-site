@@ -25,7 +25,7 @@ function noise(context: BaseAudioContext, brown: boolean): AudioBuffer {
 }
 
 /** Builds the fire and wind into `output`. Takes any context, so it can also be rendered offline. */
-export function createSoundscape(context: BaseAudioContext, output: AudioNode) {
+function createSoundscape(context: BaseAudioContext, output: AudioNode) {
   const white = noise(context, false);
   const brown = noise(context, true);
 

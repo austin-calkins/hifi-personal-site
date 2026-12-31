@@ -32,11 +32,13 @@ export default defineConfig({
     // What only nginx does, so it needs the image.
     ...(server ? [{ name: "server", testMatch: "server.spec.ts" }] : []),
   ],
-  webServer: server ? undefined : {
-    // The route pages and compressed models exist only in a build.
-    command: "npm run build && npm run preview -- --port 4183 --strictPort",
-    url: local,
-    reuseExistingServer: false,
-    timeout: 180_000,
-  },
+  webServer: server
+    ? undefined
+    : {
+        // The route pages and compressed models exist only in a build.
+        command: "npm run build && npm run preview -- --port 4183 --strictPort",
+        url: local,
+        reuseExistingServer: false,
+        timeout: 180_000,
+      },
 });

@@ -63,7 +63,10 @@ describe("route pages", () => {
   });
 
   it("escapes quotes, and keeps a $ as it is", async () => {
-    const html = indexHtml().replace("A homelab I maintain for self-hosting and experimentation.", () => `A "home" lab for $& and $1.`);
+    const html = indexHtml().replace(
+      "A homelab I maintain for self-hosting and experimentation.",
+      () => `A "home" lab for $& and $1.`,
+    );
     const page = (await build(html)).get("/homelab")!;
     expect(meta(page, "description")).toBe(`A "home" lab for $& and $1.`);
   });
@@ -86,7 +89,7 @@ describe("route pages", () => {
       for (const tab of section.querySelectorAll("[data-tab]"))
         expected.push(`/${section.id}/${tab.querySelector("h3")!.textContent!.trim().toLowerCase()}`);
       for (const article of section.querySelectorAll("article")) {
-        const tab = article.closest("[data-tab]")?.querySelector("h3")!.textContent!.trim().toLowerCase();
+        const tab = article.closest("[data-tab]")?.querySelector("h3")?.textContent?.trim().toLowerCase();
         expect(article.id, "every entry needs an id").toBeTruthy();
         expected.push(["", section.id, tab, article.id].filter((p) => p !== undefined).join("/"));
       }

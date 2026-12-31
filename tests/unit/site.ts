@@ -7,7 +7,10 @@ export const indexHtml = () => readFileSync(resolve(root, "index.html"), "utf8")
 
 /** Parses a page without its stylesheets and scripts, which the test environment would try to load. */
 export const parse = (html: string) =>
-  new DOMParser().parseFromString(html.replace(/<link[^>]*stylesheet[^>]*>|<script\b[\s\S]*?<\/script>/g, ""), "text/html");
+  new DOMParser().parseFromString(
+    html.replace(/<link[^>]*stylesheet[^>]*>|<script\b[\s\S]*?<\/script>/g, ""),
+    "text/html",
+  );
 
 export function loadContent() {
   const page = parse(indexHtml());

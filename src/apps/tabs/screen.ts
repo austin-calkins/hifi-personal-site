@@ -1,4 +1,15 @@
-import { BAR, blocksOf, canvasScreen, chrome, HEIGHT, SANS, textOf, WIDTH, wrap, type Screen } from "./canvas";
+import {
+  BAR,
+  blocksOf,
+  canvasScreen,
+  chrome,
+  HEIGHT,
+  SANS,
+  type Screen,
+  textOf,
+  WIDTH,
+  wrap,
+} from "../../scene/canvas";
 
 export interface Tabbed extends Screen {
   readonly tab: number;
@@ -37,8 +48,14 @@ function entries(tab: Element): Entry[] {
 
 /** Draws one entry's text, or only measures it, and returns the height used. */
 function write(
-  ctx: CanvasRenderingContext2D, entry: Entry, accent: string,
-  size: number, x: number, y: number, width: number, paint: boolean,
+  ctx: CanvasRenderingContext2D,
+  entry: Entry,
+  accent: string,
+  size: number,
+  x: number,
+  y: number,
+  width: number,
+  paint: boolean,
 ) {
   let bottom = y;
   const text = (value: string, font: string, color: string, height: number, indent = 0, bullet = false) => {

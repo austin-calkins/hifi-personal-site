@@ -8,17 +8,27 @@ const SETTLE = 2000; // skipped first, while things start up
 const STEP = 0.5; // taken off the pixel ratio each time
 const LOWEST = 0.75; // below this the screens are hard to read
 
-/** Whether the browser would have to draw the room without a graphics card, far too slowly. */
-export function isSoftwareRendered(): boolean {
-  const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-  if (!gl) return true;
+/**
+ * What the browser would draw the room with. "software" is without a graphics
+ * card, far too slowly, and "none" is not at all.
+ */
+export function graphics(): "hardware" | "software" | "none" {
+  const context = (options?: WebGLContextAttributes) => document.createElement("canvas").getContext("webgl2", options);
+  const release = (gl: WebGL2RenderingContext) => gl.getExtension("WEBGL_lose_context")?.loseContext();
+  const gl = context({ failIfMajorPerformanceCaveat: true });
+  if (!gl) {
+    const slow = context();
+    if (!slow) return "none";
+    release(slow);
+    return "software";
+  }
   // Not every browser refuses as asked, so go by the renderer's name too.
   let name = String(gl.getParameter(gl.RENDERER));
   // Some browsers only say which engine they are unless asked this way.
   const info = name === "WebKit WebGL" && gl.getExtension("WEBGL_debug_renderer_info");
   if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
-  gl.getExtension("WEBGL_lose_context")?.loseContext();
-  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  release(gl);
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name) ? "software" : "hardware";
 }
 
 export function watchFrameRate(options: {

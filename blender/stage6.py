@@ -5,7 +5,7 @@ Run from the repository root (it takes a minute or two):
     blender --background --factory-startup --python blender/stage6.py
 
 It writes public/models/terrain.glb and blender/stage6.blend, replacing both.
-It supersedes stage5.py, which writes the same terrain.glb.
+It replaced the low-polygon view of stage 5, which is in the git history.
 If you edit the .blend by hand, export from Blender and stop rerunning this.
 
 Things to look at in the .blend:
@@ -33,14 +33,14 @@ from mathutils import Matrix, Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stage2 import ROOT  # noqa: E402
+from stage2 import LAYOUT, ROOT  # noqa: E402
 
 GROUND = -3.0
 
 # Toward the moon, for painting only: high, to the left and a little behind.
 MOON = np.array((-0.75, -0.25, 0.6)) / np.linalg.norm((-0.75, -0.25, 0.6))
-# The sky's color at the horizon. Matches HORIZON in src/scene/outdoors.ts.
-HAZE = "#5b6f99"
+# The sky's color at the horizon, which the site's sky has too.
+HAZE = LAYOUT["haze"]
 
 
 def rgb(hex_color):

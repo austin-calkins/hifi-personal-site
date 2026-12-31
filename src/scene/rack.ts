@@ -1,85 +1,103 @@
 import * as THREE from "three";
-import { box, mat } from "./materials";
+import layout from "./layout.json";
 
-// The size it is built at, here and in Blender.
-const BUILT = { width: 0.5, height: 0.9, depth: 0.42 };
-// On the floor under the lantern, turned a little to face into the room. Scaled to
-// fit below the scarf, and far enough back to be whole in the home view.
-const PLACE = { x: -1.7, z: -1.6, turn: 0.3, scale: 0.85 };
+const { x, z, turn, scale, width, height, depth, units } = layout.rack;
 /** The size of its front in the room, for fitting the camera to it. */
-export const RACK = { width: BUILT.width * PLACE.scale, height: BUILT.height * PLACE.scale };
-
-/** What is mounted in the rack, from the floor up. These match blender/stage9.py. */
-const UNITS = [
-  { name: "ups", y: 0.08, height: 0.13 },
-  { name: "shelf", y: 0.22, height: 0.26 }, // NetApp DS4246
-  { name: "server", y: 0.5, height: 0.13 }, // Dell R720
-  { name: "cables", y: 0.65, height: 0.06 },
-  { name: "switch", y: 0.72, height: 0.06 },
-] as const;
+export const RACK = { width: width * scale, height: height * scale };
 
 const GREEN = "#4dff88";
 const AMBER = "#ffb02e";
 const BLUE = "#3fd0ff";
 
+interface Light {
+  color: string;
+  position: THREE.Vector3;
+  /** Seconds for one blink. 0 stays lit. */
+  period: number;
+  offset: number;
+  /** The lit share of each period. */
+  on: number;
+}
+
+/** Where the lights are on the front of each unit. They match blender/stage9.py. */
+function statusLights(): Light[] {
+  const lights: Light[] = [];
+  function light(color: string, x: number, y: number, period = 0, on = 0.5) {
+    const position = new THREE.Vector3(x, y, depth / 2 - 0.002);
+    lights.push({ color, position, period, offset: Math.random() * period, on });
+  }
+  const middle = (unit: keyof typeof units) => units[unit].y + units[unit].height / 2;
+
+  light(GREEN, 0.172, middle("ups"));
+  // One at the end of each of the 24 drive caddies of the disk shelf.
+  for (let bay = 0; bay < 24; bay++)
+    light(
+      GREEN,
+      -0.106 + (bay % 4) * 0.092,
+      middle("shelf") - 0.095 + Math.floor(bay / 4) * 0.038,
+      0.5 + ((bay * 5) % 12) * 0.17,
+      0.85,
+    );
+  light(BLUE, 0.195, middle("shelf"));
+  for (let bay = 0; bay < 8; bay++)
+    light(
+      GREEN,
+      -0.155 + (bay % 4) * 0.075,
+      middle("server") - 0.044 + Math.floor(bay / 4) * 0.054,
+      0.6 + ((bay * 3) % 8) * 0.2,
+      0.8,
+    );
+  light(BLUE, 0.19, middle("server"));
+  // A pair above each column of the switch's ports, for the two rows, flickering with traffic.
+  for (let port = 0; port < 24; port++)
+    light(
+      port % 7 === 3 ? AMBER : GREEN,
+      -0.174 + Math.floor(port / 2) * 0.026 + (port % 2) * 0.008,
+      middle("switch") + 0.02,
+      0.3 + ((port * 7) % 12) * 0.09,
+      0.7,
+    );
+  return lights;
+}
+
 /**
- * The server rack and its status lights. The body is a group named "server_rack",
- * so a model can replace it; the lights stay in the code so that they can blink.
+ * The server rack's status lights, and an empty group named "server_rack" that
+ * the model fills. The lights stay in the code so that they can blink.
  */
 export function createRack() {
   const group = new THREE.Group();
-  group.position.set(PLACE.x, 0, PLACE.z);
-  group.rotation.y = PLACE.turn;
-  group.scale.setScalar(PLACE.scale);
+  group.position.set(x, 0, z);
+  group.rotation.y = turn;
+  group.scale.setScalar(scale);
 
   const body = new THREE.Group();
   body.name = "server_rack";
-  const frame = mat("#474c58", 0.45);
-  const plate = mat("#70788a", 0.5);
-  const { width, height, depth } = BUILT;
-  for (const x of [-1, 1])
-    for (const z of [-1, 1])
-      body.add(box(0.025, height, 0.025, frame, x * (width / 2 - 0.0125), height / 2, z * (depth / 2 - 0.0125)));
-  for (const y of [0.05, height - 0.0125]) body.add(box(width, 0.025, depth, frame, 0, y, 0));
-  for (const unit of UNITS)
-    body.add(box(0.44, unit.height - 0.008, depth - 0.02, plate, 0, unit.y + unit.height / 2, 0));
 
   // Where the camera looks when the rack is chosen: the middle of its front.
   const front = new THREE.Object3D();
   front.position.set(0, height / 2, depth / 2);
-  group.add(body, front);
 
-  const dot = new THREE.PlaneGeometry(0.008, 0.008);
-  const lights: { mesh: THREE.Mesh; period: number; offset: number; on: number }[] = [];
-  /** A light on the front. `period` 0 stays lit; `on` is the lit share of each period. */
-  function light(color: string, x: number, y: number, period = 0, on = 0.5) {
-    const mesh = new THREE.Mesh(dot, new THREE.MeshBasicMaterial({ color, toneMapped: false }));
-    mesh.position.set(x, y, depth / 2 - 0.002);
-    group.add(mesh);
-    if (period) lights.push({ mesh, period, offset: Math.random() * period, on });
-  }
-  for (const unit of UNITS) {
-    const middle = unit.y + unit.height / 2;
-    if (unit.name === "switch") {
-      // A pair above each column of ports, for the two rows, flickering with traffic.
-      for (let port = 0; port < 24; port++)
-        light(port % 7 === 3 ? AMBER : GREEN, -0.174 + Math.floor(port / 2) * 0.026 + (port % 2) * 0.008,
-          middle + 0.02, 0.3 + ((port * 7) % 12) * 0.09, 0.7);
-    } else if (unit.name === "shelf") {
-      // One at the end of each of the 24 drive caddies.
-      for (let bay = 0; bay < 24; bay++)
-        light(GREEN, -0.106 + (bay % 4) * 0.092, middle - 0.095 + Math.floor(bay / 4) * 0.038,
-          0.5 + ((bay * 5) % 12) * 0.17, 0.85);
-      light(BLUE, 0.195, middle);
-    } else if (unit.name === "server") {
-      for (let bay = 0; bay < 8; bay++)
-        light(GREEN, -0.155 + (bay % 4) * 0.075, middle - 0.044 + Math.floor(bay / 4) * 0.054,
-          0.6 + ((bay * 3) % 8) * 0.2, 0.8);
-      light(BLUE, 0.19, middle);
-    } else if (unit.name === "ups") {
-      light(GREEN, 0.172, middle);
-    }
-  }
+  // All the lights are drawn at once. One that is off is shrunk to nothing.
+  const lights = statusLights();
+  const dots = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(0.008, 0.008),
+    new THREE.MeshBasicMaterial({ toneMapped: false }),
+    lights.length,
+  );
+  const color = new THREE.Color();
+  const matrix = new THREE.Matrix4();
+  const lit = lights.map(() => true);
+  const set = (i: number, on: boolean) => {
+    matrix.makeScale(on ? 1 : 0, on ? 1 : 0, 1).setPosition(lights[i].position);
+    dots.setMatrixAt(i, matrix);
+  };
+  lights.forEach((l, i) => {
+    set(i, true);
+    dots.setColorAt(i, color.set(l.color));
+  });
+  // Measured while every light is on, so that none is ever left outside it.
+  dots.computeBoundingSphere();
+  group.add(body, front, dots);
 
   let time = 0;
   return {
@@ -87,7 +105,12 @@ export function createRack() {
     front,
     update(dt: number) {
       time += dt;
-      for (const l of lights) l.mesh.visible = (time + l.offset) % l.period < l.period * l.on;
+      lights.forEach((l, i) => {
+        const on = !l.period || (time + l.offset) % l.period < l.period * l.on;
+        if (on === lit[i]) return;
+        set(i, (lit[i] = on));
+        dots.instanceMatrix.needsUpdate = true;
+      });
     },
   };
 }

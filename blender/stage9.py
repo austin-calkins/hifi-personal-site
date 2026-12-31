@@ -16,8 +16,9 @@ Things to look at in the .blend:
   in edit mode and they all change.
 
 The status lights are not in the model. They blink, so they are code, in
-src/scene/rack.ts. Keep the front of each unit where it is, or they will sink
-into it or float.
+src/scene/rack.ts, and the rack's size and units are in src/scene/layout.json.
+Keep the front of each unit where it is, or the lights will sink into it or
+float.
 
 Units are metres and Z is up. The origin is the middle of the rack's base and
 the front faces -Y. The site decides where it stands.
@@ -32,14 +33,20 @@ from mathutils import Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stage2 import ROOT, box, cylinder, join, loft, material  # noqa: E402
+from stage2 import LAYOUT, ROOT, box, cylinder, join, loft, material  # noqa: E402
 
-# These match RACK and UNITS in src/scene/rack.ts.
-WIDTH, HEIGHT, DEPTH = 0.5, 0.9, 0.42
+RACK = LAYOUT["rack"]
+WIDTH, HEIGHT, DEPTH = RACK["width"], RACK["height"], RACK["depth"]
 FRONT = -DEPTH / 2
 FACE_W = 0.44
 # Unit faces stop this far back from the front of the frame.
 FACE_Y = FRONT + 0.01
+
+
+def unit(name):
+    """Where a unit's bottom is, how tall it is, and its middle."""
+    bottom, height = RACK["units"][name]["y"], RACK["units"][name]["height"]
+    return bottom, height, bottom + height / 2
 
 
 def array(obj, count, step):
@@ -111,8 +118,8 @@ def vents(name, x, z, count, step, height, mats):
 
 
 def ups(mats):
-    z = 0.08 + 0.065
-    parts = [chassis("ups", 0.08, 0.13, mats["ups"], mats),
+    bottom, height, z = unit("ups")
+    parts = [chassis("ups", bottom, height, mats["ups"], mats),
              box((0.1, 0.004, 0.05), (-0.13, FACE_Y - 0.002, z + 0.012), mats["screen"], bevel=0.0015),
              cylinder(0.011, 0.006, (-0.13, FACE_Y - 0.003, z - 0.035), mats["metal"], axis="Y")]
     return parts + [vents("ups_vents", -0.04, z, 16, 0.012, 0.075, mats)]
@@ -120,8 +127,8 @@ def ups(mats):
 
 def disk_shelf(mats):
     """A NetApp DS4246: 24 drive caddies, four across and six high."""
-    middle = 0.22 + 0.13
-    parts = [chassis("disk_shelf", 0.22, 0.26, mats["face"], mats)]
+    bottom, height, middle = unit("shelf")
+    parts = [chassis("disk_shelf", bottom, height, mats["face"], mats)]
     caddy = join("caddy_1", [
         box((0.085, 0.006, 0.032), (0, FACE_Y - 0.002, 0), mats["black"], bevel=0.0015),
         box((0.012, 0.006, 0.024), (-0.033, FACE_Y - 0.005, 0), mats["metal"], bevel=0.002),
@@ -138,8 +145,8 @@ def disk_shelf(mats):
 
 def server(mats):
     """A Dell R720: two rows of drive bays and a small status screen."""
-    middle = 0.5 + 0.065
-    parts = [chassis("server", 0.5, 0.13, mats["face"], mats)]
+    bottom, height, middle = unit("server")
+    parts = [chassis("server", bottom, height, mats["face"], mats)]
     detail = [box((0.05, 0.004, 0.022), (0.145, FACE_Y - 0.002, middle + 0.012), mats["screen"], bevel=0.0015),
               cylinder(0.007, 0.006, (0.145, FACE_Y - 0.003, middle - 0.024), mats["metal"], axis="Y")]
     for row in range(2):
@@ -153,9 +160,10 @@ def server(mats):
 
 def network(mats):
     """A 24-port switch, and a panel below it that the cables disappear into."""
-    switch_z, panel_z = 0.72 + 0.03, 0.65 + 0.03
-    parts = [chassis("switch", 0.72, 0.06, mats["switch"], mats),
-             chassis("cable_panel", 0.65, 0.06, mats["case"], mats),
+    bottom, height, switch_z = unit("switch")
+    panel_bottom, panel_height, panel_z = unit("cables")
+    parts = [chassis("switch", bottom, height, mats["switch"], mats),
+             chassis("cable_panel", panel_bottom, panel_height, mats["case"], mats),
              box((0.36, 0.004, 0.018), (0, FACE_Y - 0.001, panel_z), mats["black"])]
     ports = []
     for i in range(12):

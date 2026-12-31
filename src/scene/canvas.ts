@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { SCREEN } from "./desk";
+import layout from "./layout.json";
 
 export const WIDTH = 1280;
-export const HEIGHT = Math.round((WIDTH * SCREEN.height) / SCREEN.width);
+export const HEIGHT = Math.round((WIDTH * layout.screen.height) / layout.screen.width);
 export const MARGIN = 40;
 export const BAR = 56;
 export const MONO = "ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace";
@@ -15,6 +15,9 @@ export interface Screen {
   /** Shows the finished picture, for visitors who prefer reduced motion. */
   finish(): void;
 }
+
+/** A distance on the page, in the pixels of a screen that fills the window's width. */
+export const screenPixels = (pagePixels: number) => pagePixels * (WIDTH / innerWidth);
 
 export const textOf = (element: Element) => element.textContent!.replace(/\s+/g, " ").trim();
 

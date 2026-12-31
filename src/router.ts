@@ -3,7 +3,15 @@
 // builds a page for each of these addresses.
 
 export type Side = "left" | "right" | "rack";
-export type View = Side | "window" | null;
+
+/** The views that are not of a section of the page, by their address. */
+export const PLACES = {
+  window: { title: "Window", description: "The view from the cabin window: snowy pines and mountains." },
+};
+export type Place = keyof typeof PLACES;
+const isPlace = (name: string): name is Place => Object.hasOwn(PLACES, name);
+
+export type View = Side | Place | null;
 
 export interface Route {
   view: View;
@@ -16,6 +24,8 @@ export interface Route {
 export const slugOf = (title: string) => title.trim().toLowerCase().replace(/\s+/g, "-");
 
 const HOME: Route = { view: null, tab: null, entry: null };
+
+export type Router = ReturnType<typeof createRouter>;
 
 export function createRouter() {
   const site = document.querySelector("#content h1")!.textContent!.trim();
@@ -37,7 +47,7 @@ export function createRouter() {
   function parse(path: string): Route | null {
     const [first, ...rest] = path.split("/").filter(Boolean);
     if (!first) return HOME;
-    if (first === "window") return rest.length ? null : { ...HOME, view: "window" };
+    if (isPlace(first)) return rest.length ? null : { ...HOME, view: first };
     const section = sections.find((s) => s.id === first);
     if (!section) return null;
     let parent = section.element;
@@ -55,14 +65,14 @@ export function createRouter() {
 
   function pathOf({ view, tab, entry }: Route) {
     if (!view) return "/";
-    if (view === "window") return "/window";
+    if (isPlace(view)) return `/${view}`;
     const section = sectionOf(view)!;
     return ["", section.id, tab === null ? null : section.tabs[tab].slug, entry].filter((p) => p !== null).join("/");
   }
 
   function titleOf({ view, tab, entry }: Route) {
     if (!view) return site;
-    if (view === "window") return `Window · ${site}`;
+    if (isPlace(view)) return `${PLACES[view].title} · ${site}`;
     const section = sectionOf(view)!;
     const heading = entry && entryIn(section.element, entry)?.querySelector("h3, h4")?.textContent?.trim();
     const name = heading || (tab === null ? section.title : `${section.title}: ${section.tabs[tab].title}`);

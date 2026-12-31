@@ -96,7 +96,12 @@ test.describe("a deep link opens its view", () => {
 
 test("the menu, Back, Forward and Escape", async ({ page }) => {
   await open(page, "/");
-  for (const [view, path] of [["About", "/about"], ["Projects", "/projects"], ["Homelab", "/homelab"], ["Window", "/window"]]) {
+  for (const [view, path] of [
+    ["About", "/about"],
+    ["Projects", "/projects"],
+    ["Homelab", "/homelab"],
+    ["Window", "/window"],
+  ]) {
     await menu(page, view).click();
     await expectView(page, view, path);
   }
@@ -125,6 +130,13 @@ test("changing tab keeps one history entry", async ({ page }) => {
   await page.goBack();
   await expectView(page, "Room", "/");
   await page.goForward();
+  await expect(tab(page, "Personal")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a shortcut with a modifier is left to the browser", async ({ page }) => {
+  await open(page, "/projects/personal");
+  for (const shortcut of ["Alt+ArrowLeft", "Control+ArrowLeft", "Meta+ArrowLeft"]) await page.keyboard.press(shortcut);
+  await expectAddress(page, "/projects/personal");
   await expect(tab(page, "Personal")).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -205,14 +217,26 @@ test.describe("clicking in the room", () => {
   });
 });
 
-test("a model that fails to load does not stop the room", async ({ page, allow }) => {
-  allow(/mug\.glb/);
-  await page.route("**/models/mug.glb", (route) => route.abort());
-  const warned = page.waitForEvent("console", { predicate: (m) => m.text().includes('model "mug"'), timeout: 60_000 });
-  await open(page, "/homelab");
-  await warned;
-  await expectView(page, "Homelab", "/homelab");
-});
+// A room with holes in it, or no light, is worse than the plain page.
+for (const [what, file] of [
+  ["model", "models/mug.glb"],
+  ["light map", "lightmaps/room_fire.webp"],
+]) {
+  test(`a ${what} that fails to load leaves the plain page, and can be tried again`, async ({ page, allow }) => {
+    allow(new RegExp(file.replace(".", "\\.")));
+    await page.route(`**/${file}*`, (route) => route.abort());
+    await page.goto("/homelab");
+    await expect(page.locator("#notice")).toContainText("could not be loaded", { timeout: 60_000 });
+    await expect(page.locator("html")).not.toHaveClass(/loading/);
+    await expect(page.locator("#homelab")).toBeInViewport();
+    await expect(page.locator("#homelab")).toBeFocused();
+
+    await page.unroute(`**/${file}*`);
+    await page.getByRole("button", { name: "View the room" }).click();
+    await expect(page.locator("html")).not.toHaveClass(/loading/, { timeout: 60_000 });
+    await expectView(page, "Homelab", "/homelab");
+  });
+}
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });

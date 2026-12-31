@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { NOISE } from "./glsl";
 
 // The firebox of the "cabin" model. See fireplace() in blender/stage4.py.
 const X = 1.85;
@@ -6,15 +7,9 @@ const Z = -1.65; // middle of the logs
 const FLOOR = 0.08;
 const TOP = 0.54; // just under the lintel
 
-/** Noise shared by the flames, the embers and the logs. */
-const NOISE = `
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
-               mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-  }
+/** Layered noise, shared by the flames and the logs. */
+const FBM = `
+  ${NOISE}
   float fbm(vec2 p) {
     float sum = 0.0, part = 0.5;
     for (int i = 0; i < 4; i++) {
@@ -52,7 +47,7 @@ function sheet(time: Time, width: number, height: number, z: number, seed: numbe
       uniform float seed;
       uniform float strength;
       varying vec2 vUv;
-      ${NOISE}
+      ${FBM}
       void main() {
         float x = vUv.x * 2.0 - 1.0, y = vUv.y;
         float t = time + seed * 7.0;
@@ -119,7 +114,7 @@ function logMaterial(time: Time): THREE.Material {
     fragmentShader: `
       uniform float time;
       varying vec3 point;
-      ${NOISE}
+      ${FBM}
       void main() {
         vec2 p = vec2(point.x * 22.0, (point.y + point.z) * 55.0);
         float bark = fbm(p);
@@ -159,10 +154,18 @@ function sparks() {
     return spark;
   });
 
-  const points = new THREE.Points(geometry, new THREE.PointsMaterial({
-    size: 0.008, vertexColors: true, transparent: true, depthWrite: false,
-    blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
-  }));
+  const points = new THREE.Points(
+    geometry,
+    new THREE.PointsMaterial({
+      size: 0.008,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+      fog: false,
+    }),
+  );
   points.frustumCulled = false;
 
   function update(dt: number) {

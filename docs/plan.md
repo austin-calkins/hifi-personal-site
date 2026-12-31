@@ -29,9 +29,9 @@ Earlier plans are in [`archive/`](archive/). The Blender coordinates for each mo
 - [x] `src/router.ts`, using the real `index.html`: every path round trips; unknown paths and old `#` links are corrected; a new view adds a history entry and a tab change does not; `?plain` is kept and dropped.
 - [x] `tools/route-pages.js`: run the plugin on a temporary folder and check the titles, descriptions, escaping, and the tags with and without `SITE_URL`.
 - [x] The two agree: every page the build writes is a path the router accepts, with the same title. They read `index.html` in different ways, so they can drift apart.
-- [x] `src/scene/snake.ts`: turning, no reversing, eating, hitting a wall, the best score surviving a restart.
+- [x] `src/apps/terminal/games/snake.ts`: turning, no reversing, eating, hitting a wall, the best score surviving a restart.
 - [x] `src/quality.ts`: feed `watchFrameRate` made-up frame times and check when it lowers the resolution and when it gives up.
-- [x] `src/scene/terminal.ts`: `help`, `ls`, `cat` and an unknown command, with a stand-in for the canvas.
+- [x] `src/apps/terminal/terminal.ts`: `help`, `ls`, `cat` and an unknown command, with a stand-in for the canvas.
 - [x] Assets: each name in `MODELS` has a `.glb`, each light map exists, and compression keeps object names and the second UV map.
 
 **Done when:** `npm test` passes, and breaking a route name or a snake rule makes it fail.

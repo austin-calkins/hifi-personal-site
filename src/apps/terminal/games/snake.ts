@@ -1,9 +1,9 @@
+import type { Direction } from "../types";
+
 const COLUMNS = 30;
 const ROWS = 15;
 export const CELL = 40;
 export const BOARD = { width: COLUMNS * CELL, height: ROWS * CELL };
-
-export type Direction = "up" | "down" | "left" | "right";
 
 const STEPS: Record<Direction, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPPOSITE: Record<Direction, Direction> = { up: "down", down: "up", left: "right", right: "left" };

@@ -1,16 +1,15 @@
 import * as THREE from "three";
+import { assetUrl } from "./assets";
+import layout from "./layout.json";
 
-// The room's light, baked by blender/bake.py. GROUPS and RANGE match that script.
-export const GROUPS: Record<string, string[]> = {
-  room: ["cabin"],
-  things: ["desk", "monitor_left", "monitor_right", "pc_tower", "keyboard", "mouse", "mug", "server_rack"],
-};
+// The room's light, baked by blender/bake.py.
+export const GROUPS: Record<string, string[]> = Object.fromEntries(
+  Object.entries(layout.lightMaps.groups).map(([name, group]) => [name, group.models]),
+);
 /** How many files loadLight() fetches. */
 export const LIGHT_MAPS = Object.keys(GROUPS).length * 2;
-/** The brightest light a map can hold. */
-const RANGE = 4;
 /** A map holds light as Blender bakes it, which is π times less than Three.js takes. */
-const SCALE = RANGE * Math.PI;
+const SCALE = layout.lightMaps.range * Math.PI;
 
 /**
  * Loads the light maps: one of the moon and lamp for each group of models, and
@@ -20,7 +19,7 @@ const SCALE = RANGE * Math.PI;
 export async function loadLight(onLoad: () => void) {
   const loader = new THREE.TextureLoader();
   const load = async (name: string) => {
-    const map = await loader.loadAsync(`${import.meta.env.BASE_URL}lightmaps/${name}.webp`);
+    const map = await loader.loadAsync(assetUrl(`lightmaps/${name}.webp`));
     map.colorSpace = THREE.SRGBColorSpace;
     map.flipY = false; // the way round that glTF's UVs expect
     map.channel = 1; // the model's second set of UVs
@@ -30,11 +29,13 @@ export async function loadLight(onLoad: () => void) {
     onLoad();
     return map;
   };
-  const maps = await Promise.all(Object.keys(GROUPS).map(async (group) => ({
-    group,
-    steady: await load(`${group}_steady`),
-    fire: await load(`${group}_fire`),
-  })));
+  const maps = await Promise.all(
+    Object.keys(GROUPS).map(async (group) => ({
+      group,
+      steady: await load(`${group}_steady`),
+      fire: await load(`${group}_fire`),
+    })),
+  );
 
   const fireLevel = { value: SCALE };
 
@@ -44,7 +45,8 @@ export async function loadLight(onLoad: () => void) {
     material.onBeforeCompile = (shader) => {
       shader.uniforms.fireMap = { value: fire };
       shader.uniforms.fireLevel = fireLevel;
-      shader.fragmentShader = "uniform sampler2D fireMap;\nuniform float fireLevel;\n" +
+      shader.fragmentShader =
+        "uniform sampler2D fireMap;\nuniform float fireLevel;\n" +
         shader.fragmentShader.replace(
           "#include <lights_fragment_maps>",
           "#include <lights_fragment_maps>\nirradiance += texture2D(fireMap, vLightMapUv).rgb * fireLevel;",
@@ -54,13 +56,17 @@ export async function loadLight(onLoad: () => void) {
   }
 
   return {
-    /** Lights the loaded models. The live lights must go at the same time. */
+    /** Lights the loaded models. There are no other lights in the scene. */
     apply(scene: THREE.Scene) {
       for (const { group, steady, fire } of maps)
         for (const name of GROUPS[group])
           scene.getObjectByName(name)!.traverse((o) => {
             // The fire's logs and the screens have materials of their own.
-            if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && o.geometry.hasAttribute("uv1"))
+            if (
+              o instanceof THREE.Mesh &&
+              o.material instanceof THREE.MeshStandardMaterial &&
+              o.geometry.hasAttribute("uv1")
+            )
               light(o.material, steady, fire);
           });
     },

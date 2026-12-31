@@ -30,17 +30,16 @@ from mathutils import Matrix, Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stage2 import ROOT, box, cylinder, join, loft, material, new_object  # noqa: E402
+from stage2 import LAYOUT, ROOT, box, cylinder, join, loft, material, new_object  # noqa: E402
 
-# These match ROOM, WINDOW and LOG_RADIUS in src/scene/cabin.ts.
 ROOM_W, ROOM_D, ROOM_H = 5.0, 5.0, 2.9
-WALL_Y = 2.0
-WINDOW_W, SILL, TOP = 2.8, 1.0, 2.45
+WALL_Y = -LAYOUT["wallZ"]
+WINDOW_W, SILL, TOP = (LAYOUT["window"][k] for k in ("width", "sill", "top"))
 LOG_R = 0.11
 ROW = LOG_R * 1.9
 
 # The fireplace stands in the right-hand corner of the window wall, and the
-# lantern hangs where the site's lamp light is. See src/main.ts for both lights.
+# lantern hangs where the site's lamp light is. See blender/bake.py for both lights.
 FIRE_X, FIRE_FRONT = 1.85, 1.5
 LANTERN = Vector((-1.4, 0.9, 2.02))
 

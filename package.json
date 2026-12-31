@@ -9,12 +9,17 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node tools/test.js",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "lint": "biome ci",
+    "format": "biome check --write",
+    "bake": "node tools/blender.js bake",
+    "models": "node tools/blender.js stage2 stage3 stage4 stage6 stage9 bake"
   },
   "dependencies": {
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
@@ -27,5 +32,8 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
   }
 }

@@ -11,6 +11,7 @@ Units are metres and Z is up. A scene position (x, y, z) in Three.js is
 (x, -z, y) here, so the visitor looks along +Y.
 """
 
+import json
 import math
 from pathlib import Path
 
@@ -19,7 +20,10 @@ import bpy
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parent.parent
-DESK_TOP = 0.76
+# Sizes and places shared with the site, in its coordinates: (x, y, z) there is
+# (x, -z, y) here.
+LAYOUT = json.loads((ROOT / "src" / "scene" / "layout.json").read_text(encoding="utf-8"))
+DESK_TOP = LAYOUT["deskTop"]
 
 
 def material(name, color, roughness=0.6, emission=0.0):

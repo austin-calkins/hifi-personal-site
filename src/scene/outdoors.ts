@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { WALL_Z, WINDOW } from "./cabin";
+import { NOISE } from "./glsl";
+import layout from "./layout.json";
 
+const { wallZ: WALL_Z, window: WINDOW, haze: HORIZON } = layout;
 const GROUND = -3;
-// The terrain fades into this color. Matches HAZE in blender/stage6.py.
-const HORIZON = "#5b6f99";
 const ZENITH = "#0e1531";
 // Where the moon hangs, as seen from the desk: up and left of the middle.
 const MOON = new THREE.Vector3(-0.22, 0.215, -1).normalize();
@@ -37,14 +37,7 @@ function sky(): THREE.Mesh {
       uniform vec3 moon;
       varying vec3 direction;
 
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float noise(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
-                   mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-      }
-
+      ${NOISE}
       void main() {
         vec3 d = normalize(direction);
         vec3 color = mix(horizon, zenith, smoothstep(0.02, 0.42, d.y));
@@ -74,7 +67,11 @@ function stars(random: () => number): THREE.Group {
   const group = new THREE.Group();
   const color = new THREE.Color("#dce6ff");
   // Many faint stars and a few bright ones.
-  for (const [count, size, opacity] of [[900, 1, 0.55], [220, 1.7, 0.8], [40, 2.6, 1]]) {
+  for (const [count, size, opacity] of [
+    [900, 1, 0.55],
+    [220, 1.7, 0.8],
+    [40, 2.6, 1],
+  ]) {
     const points: number[] = [];
     while (points.length < count * 3) {
       const v = new THREE.Vector3(random() * 2 - 1, random() * 0.7 + 0.04, -random()).normalize();
@@ -83,9 +80,19 @@ function stars(random: () => number): THREE.Group {
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
-    group.add(new THREE.Points(geometry, new THREE.PointsMaterial({
-      color, size, opacity, transparent: true, depthWrite: false, sizeAttenuation: false, fog: false,
-    })));
+    group.add(
+      new THREE.Points(
+        geometry,
+        new THREE.PointsMaterial({
+          color,
+          size,
+          opacity,
+          transparent: true,
+          depthWrite: false,
+          sizeAttenuation: false,
+        }),
+      ),
+    );
   }
   return group;
 }
@@ -121,9 +128,16 @@ function snow(random: () => number) {
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(flakes, 3));
-    const points = new THREE.Points(geometry, new THREE.PointsMaterial({
-      map, size, opacity, transparent: true, depthWrite: false, fog: false,
-    }));
+    const points = new THREE.Points(
+      geometry,
+      new THREE.PointsMaterial({
+        map,
+        size,
+        opacity,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
     points.frustumCulled = false;
     group.add(points);
     return { flakes, geometry, speed };
@@ -168,13 +182,7 @@ function frost(): THREE.Mesh {
       uniform vec2 size;
       varying vec2 point;
 
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float noise(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
-                   mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-      }
+      ${NOISE}
       float fbm(vec2 p) {
         float sum = 0.0, part = 0.5;
         for (int i = 0; i < 5; i++) {
@@ -219,14 +227,23 @@ function frost(): THREE.Mesh {
  */
 function foliageMaterial(map: THREE.Texture): THREE.Material {
   const material = new THREE.MeshBasicMaterial({
-    map, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, alphaToCoverage: true, toneMapped: false, fog: false,
+    map,
+    vertexColors: true,
+    side: THREE.DoubleSide,
+    alphaTest: 0.45,
+    alphaToCoverage: true,
+    toneMapped: false,
   });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.haze = { value: new THREE.Color().setStyle(HORIZON, THREE.LinearSRGBColorSpace) };
-    shader.vertexShader = `
+    shader.vertexShader =
+      `
       varying float moonlight;
       varying float depth;
-    ` + shader.vertexShader.replace("#include <project_vertex>", `
+    ` +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `
       #include <project_vertex>
       mat4 world = modelMatrix * instanceMatrix;
       vec4 point = world * vec4(transformed, 1.0);
@@ -234,24 +251,33 @@ function foliageMaterial(map: THREE.Texture): THREE.Material {
       vec2 outward = point.xz - world[3].xz;
       moonlight = 1.0 + 0.45 * dot(outward, vec2(-0.95, 0.3)) / (length(outward) + 0.15);
       depth = -point.z - 2.0;
-    `);
-    shader.fragmentShader = `
+    `,
+      );
+    shader.fragmentShader =
+      `
       uniform vec3 haze;
       varying float moonlight;
       varying float depth;
-    ` + shader.fragmentShader
-      .replace("#include <alphatest_fragment>", `
+    ` +
+      shader.fragmentShader
+        .replace(
+          "#include <alphatest_fragment>",
+          `
         // Small copies of a picture blur its alpha away, so thicken distant trees.
         vec2 texel = vMapUv * vec2(textureSize(map, 0));
         float level = 0.5 * log2(max(dot(dFdx(texel), dFdx(texel)), dot(dFdy(texel), dFdy(texel))));
         diffuseColor.a *= 1.0 + max(level, 0.0) * 0.25;
         #include <alphatest_fragment>
-      `)
-      // The same fade toward the sky as depth_haze() in blender/stage6.py.
-      .replace("#include <colorspace_fragment>", `
+      `,
+        )
+        // The same fade toward the sky as depth_haze() in blender/stage6.py.
+        .replace(
+          "#include <colorspace_fragment>",
+          `
         #include <colorspace_fragment>
         gl_FragColor.rgb = mix(gl_FragColor.rgb * moonlight, haze, smoothstep(8.0, 75.0, depth) * 0.75);
-      `);
+      `,
+        );
   };
   return material;
 }
@@ -273,17 +299,14 @@ export function dressTerrain(model: THREE.Object3D, anisotropy: number): void {
   const materials = new Map<THREE.Material, THREE.Material>();
   model.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
-    // The room's lamps must not try to cast shadows from the scenery.
-    o.castShadow = o.receiveShadow = false;
     const loaded = o.material as THREE.MeshStandardMaterial;
     let material = materials.get(loaded);
     if (!material) {
       const map = loaded.map!;
       // Keeps the ground and slopes sharp where they are seen edge on.
       map.anisotropy = anisotropy;
-      material = loaded.name === "foliage"
-        ? foliageMaterial(map)
-        : new THREE.MeshBasicMaterial({ map, toneMapped: false, fog: false });
+      material =
+        loaded.name === "foliage" ? foliageMaterial(map) : new THREE.MeshBasicMaterial({ map, toneMapped: false });
       materials.set(loaded, material);
     }
     o.material = material;
@@ -293,31 +316,14 @@ export function dressTerrain(model: THREE.Object3D, anisotropy: number): void {
   });
 }
 
-/** Placeholder mountains and pines, replaced by the "terrain" model. */
-function placeholderTerrain(random: () => number): THREE.Group {
-  const group = new THREE.Group();
-  group.name = "terrain";
-
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 90), new THREE.MeshStandardMaterial({ color: "#c3cfe4" }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, GROUND, WALL_Z - 46);
-  group.add(ground);
-
-  const rock = new THREE.MeshStandardMaterial({ color: "#3d4a63", flatShading: true });
-  for (let i = 0; i < 11; i++) {
-    const height = 8 + random() * 5;
-    const mountain = new THREE.Mesh(new THREE.ConeGeometry(height * 0.85, height, 9), rock);
-    mountain.position.set(-40 + i * 8 + random() * 4, GROUND + height / 2, -42 - random() * 14);
-    group.add(mountain);
-  }
-  return group;
-}
-
 export function createOutdoors(): { group: THREE.Group; update(dt: number): void } {
   const group = new THREE.Group();
   group.name = "outdoors";
   const random = seeded(7);
   const snowfall = snow(random);
-  group.add(sky(), stars(random), placeholderTerrain(random), snowfall.group, frost());
+  // Filled by the "terrain" model.
+  const terrain = new THREE.Group();
+  terrain.name = "terrain";
+  group.add(sky(), stars(random), terrain, snowfall.group, frost());
   return { group, update: snowfall.update };
 }

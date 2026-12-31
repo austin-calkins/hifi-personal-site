@@ -2,14 +2,14 @@
 
 The screen for `data-app="terminal"`. The interfaces are in `types.ts`.
 
-| File | What it does |
-| --- | --- |
-| `terminal.ts` | Draws the screen, and runs what is entered |
-| `controls.ts` | Keys, taps and swipes, through a hidden text field |
-| `files.ts` | The page's sections as files |
-| `lines.ts` | Output lines and colours |
-| `commands/` | One file for each command; `index.ts` lists them |
-| `games/` | Game rules, with nothing about the terminal but `Direction` |
+| File          | What it does                                                |
+| ------------- | ----------------------------------------------------------- |
+| `terminal.ts` | Draws the screen, and runs what is entered                  |
+| `controls.ts` | Keys, taps and swipes, through a hidden text field          |
+| `files.ts`    | The page's sections as files                                |
+| `lines.ts`    | Output lines and colours                                    |
+| `commands/`   | One file for each command; `index.ts` lists them            |
+| `games/`      | Game rules, with nothing about the terminal but `Direction` |
 
 Adding a command or a program should not need changes to `terminal.ts` or `controls.ts`.
 
@@ -62,7 +62,7 @@ Then list the command as above. `commands/snake.ts` is the full example.
 
 - `restart` is called on every start and by the Restart button.
 - `update(dt)` runs every frame, with `dt` in seconds. Return true only when the picture changed, as each redraw uploads the canvas again. Make it true after `restart` too.
-- `draw` paints the whole screen, `WIDTH` by `HEIGHT` from `../../scene/canvas`. Call `chrome` for the title bar.
+- `draw` paints the whole screen, `WIDTH` by `HEIGHT` from `../../../scene/canvas`. Call `chrome` for the title bar.
 - `key` returns whether it used the key. Escape and Q quit and never reach it. Neither do Enter and Space while a button has focus.
 - `swipe` and `tap` are how phones play. Starting a program closes the on-screen keyboard, so everything must work by touch.
 - Programs keep running when the visitor prefers reduced motion, because they chose to start one. Keep movement to what the program needs.

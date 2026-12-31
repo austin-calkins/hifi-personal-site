@@ -1,21 +1,18 @@
 import * as THREE from "three";
+import { createApp } from "../apps";
 import { watchFrameRate } from "../quality";
 import type { Route, Router, Side, View } from "../router";
 import { createDesk } from "../scene/desk";
 import { createFire } from "../scene/fire";
-import layout from "../scene/layout.json";
 import type { loadLight } from "../scene/light";
 import { createOutdoors } from "../scene/outdoors";
-import { createRack, RACK } from "../scene/rack";
-import { createScreen } from "../scene/screens";
+import { createRack } from "../scene/rack";
 import { createSound } from "../sound";
-import { createTerminalControls } from "../terminal/controls";
-import { createCamera, fitShot, homeShot, lookoutShot } from "./camera";
-import type { Controls } from "./controls";
+import { createCamera, homeShot } from "./camera";
 import { loadRoom } from "./loading";
 import { createPanel } from "./panel";
 import { createPointer } from "./pointer";
-import { createTabControls } from "./tabs";
+import { createViews } from "./views";
 
 export type Room = ReturnType<typeof createRoom>;
 
@@ -35,7 +32,6 @@ export function createRoom(options: {
   const find = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
   const canvas = find<HTMLCanvasElement>("#scene");
   const hud = find("#hud");
-  const hint = find("#hint");
   const enter = find("#enter");
   const gameBar = find("#game");
   const progress = find("#progress");
@@ -44,13 +40,9 @@ export function createRoom(options: {
   const announcer = find("#announce");
   const content = find("#content");
   const root = document.documentElement;
-  const sections: Record<Side, HTMLElement> = {
-    left: find('[data-screen="left"]'),
-    right: find('[data-screen="right"]'),
-    rack: find('[data-screen="rack"]'),
-  };
-  const titleOf = (side: Side) => sections[side].querySelector("h2")!.textContent!;
-  const panel = createPanel(find("#panel"), find("#content .contact"));
+  const sectionOf = (side: Side) => find(`[data-screen="${side}"]`);
+  const sections = { left: sectionOf("left"), right: sectionOf("right"), rack: sectionOf("rack") };
+  const panel = createPanel(find("#panel"));
   const inRoom = () => document.body.classList.contains("has-3d");
 
   const ratio = weak ? 1 : Math.min(devicePixelRatio, 2);
@@ -61,44 +53,54 @@ export function createRoom(options: {
   const scene = new THREE.Scene();
   const outdoors = createOutdoors();
   const all = Object.values(sections);
-  const screens = { left: createScreen(sections.left, all), right: createScreen(sections.right, all) };
-  const desk = createDesk({ left: screens.left.screen.texture, right: screens.right.screen.texture });
+  const apps = { left: createApp(sections.left, all), right: createApp(sections.right, all) };
+  const desk = createDesk({ left: apps.left.screen.texture, right: apps.right.screen.texture });
   const rack = createRack();
   scene.add(outdoors.group, desk.group, rack.group);
-  const cabin = new THREE.Group();
-  cabin.name = "cabin";
-  scene.add(cabin);
   const hearth = createFire();
 
   const rig = createCamera();
   const { camera } = rig;
   let focused: View = null;
-  const controls: Partial<Record<Exclude<View, null>, Controls>> = {};
-  const current = () => (focused ? controls[focused] : undefined);
+  const views = createViews({
+    scene,
+    sections,
+    apps,
+    desk,
+    rack,
+    rig,
+    panel: panel.element,
+    arrange: () => arrange(),
+    aim: () => aim(),
+    chooseTab(side, tab) {
+      router.navigate({ view: side, tab, entry: null });
+      // The panel's height can change with the tab, and the camera fits around it.
+      aim();
+    },
+  });
+  const viewOf = (name: View) => views.find((v) => v.name === name);
+  const current = () => viewOf(focused)?.controls;
 
   function aim() {
-    if (focused === "window") rig.send(lookoutShot(rig.look.yaw, rig.look.pitch));
-    else if (!focused) rig.send(homeShot(camera.aspect));
-    else {
-      const [subject, size] = focused === "rack" ? [rack.front, RACK] : [desk.screens[focused], layout.screen];
-      // The space left between the menu and whatever is along the bottom:
-      // the text panel, the game's buttons or a phone's keyboard.
-      const covers = [panel.element, gameBar].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect().top);
-      const covered = current()?.surroundings?.().covered;
-      if (covered !== undefined) covers.push(covered);
-      rig.send(
-        fitShot(subject, size, camera, {
-          top: (hud.getBoundingClientRect().bottom + 12) / innerHeight,
-          bottom: (Math.min(innerHeight, ...covers) - 12) / innerHeight,
-        }),
-      );
-    }
+    const view = viewOf(focused);
+    if (!view) return rig.send(homeShot(camera.aspect));
+    // The space left between the menu and whatever is along the bottom:
+    // the text panel, the game's buttons or a phone's keyboard.
+    const covers = [panel.element, gameBar].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect().top);
+    const covered = view.controls.surroundings?.().covered;
+    if (covered !== undefined) covers.push(covered);
+    rig.send(
+      view.shot(camera, {
+        top: (hud.getBoundingClientRect().bottom + 12) / innerHeight,
+        bottom: (Math.min(innerHeight, ...covers) - 12) / innerHeight,
+      }),
+    );
   }
 
   /** Shows what belongs with the current view, then moves the camera to fit. */
   function arrange() {
     const around = current()?.surroundings?.();
-    panel.element.hidden = !focused || focused === "window" || !!around?.hidePanel;
+    panel.element.hidden = !viewOf(focused)?.section || !!around?.hidePanel;
     gameBar.hidden = !around?.game;
     keyboardButton.hidden = !around?.keyboard;
     aim();
@@ -106,7 +108,7 @@ export function createRoom(options: {
 
   /** Shows a route without writing it to the address bar. */
   function show(route: Route) {
-    if (route.view) controls[route.view]?.select?.(route.tab ?? 0);
+    viewOf(route.view)?.controls.select?.(route.tab ?? 0);
     focus(route.view);
     if (route.entry) {
       const entry = panel.reveal(route.entry);
@@ -122,7 +124,7 @@ export function createRoom(options: {
   /** Goes to a view, leaving a tabbed screen on the tab it was showing. */
   function go(view: View) {
     if (view === router.route.view) return navigate(router.route);
-    navigate({ view, tab: (view && controls[view]?.tab?.()) || null, entry: null });
+    navigate({ view, tab: viewOf(view)?.controls.tab?.() || null, entry: null });
   }
 
   /** Moves the camera to a view and fills the panel. */
@@ -132,28 +134,28 @@ export function createRoom(options: {
     const stranded = !!document.activeElement?.closest("#panel, #terminal, #game");
     if (view !== previous) current()?.leave?.();
     focused = view;
-    const side = view === "window" ? null : view;
-    hint.hidden = view !== "window";
+    const next = viewOf(view);
+    for (const { name, hint } of views) if (hint) hint.hidden = name !== view;
     pointer.restingCursor();
-    if (side) {
-      panel.fill(sections[side]);
-      current()?.fill?.();
+    if (next?.section) {
+      panel.fill(next.section);
+      next.controls.fill?.();
     }
-    sound.setAtWindow(view === "window");
+    sound.setAtWindow(!!next?.atWindow);
     viewButtons.forEach((b, v) => b.setAttribute("aria-current", `${v === view}`));
-    current()?.enter?.();
+    next?.controls.enter?.();
     arrange();
     // The canvas says nothing to a screen reader, so say where the camera went.
     if (view !== previous) {
-      announcer.textContent = side
-        ? `${titleOf(side)}. The details are in the ${titleOf(side)} region.`
-        : view
-          ? hint.textContent
+      announcer.textContent = next?.section
+        ? `${next.label}. The details are in the ${next.label} region.`
+        : next
+          ? (next.hint?.textContent ?? next.label)
           : "The whole room.";
     }
     const active = document.activeElement;
     if (stranded && (!active || active === document.body || active.closest("[hidden]")))
-      viewButtons.get(side ? view : previous)!.focus();
+      viewButtons.get(next?.section ? view : previous)!.focus();
   }
 
   const button = (label: string, onClick: () => void) => {
@@ -166,10 +168,7 @@ export function createRoom(options: {
   };
   const sound = createSound();
   const viewButtons = new Map<View, HTMLButtonElement>(
-    ([null, "window", "left", "right", "rack"] as const).map((view) => {
-      const label = view === null ? "Room" : view === "window" ? "Window" : titleOf(view);
-      return [view, button(label, () => go(view))];
-    }),
+    [{ name: null, label: "Room" }, ...views].map(({ name, label }) => [name, button(label, () => go(name))]),
   );
   const soundButton = button("Sound off", () => {
     sound.toggle();
@@ -183,62 +182,16 @@ export function createRoom(options: {
   const keyboardButton = button("Keyboard", () => current()?.openKeyboard?.());
   keyboardButton.hidden = true;
 
-  // An unseen pane over the window opening, only for clicking.
-  const { window: opening, wallZ } = layout;
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(opening.width, opening.top - opening.sill));
-  glass.position.set(0, (opening.sill + opening.top) / 2, wallZ);
-  glass.updateMatrixWorld();
-
   const pointer = createPointer({
     canvas,
     camera,
-    targets: [desk.group, rack.group, glass],
-    viewOf(object) {
-      if (object === desk.screens.left) return "left";
-      if (object === desk.screens.right) return "right";
-      if (rack.group.getObjectById(object.id)) return "rack";
-      return object === glass ? "window" : null;
-    },
+    // The desk hides what is behind it, such as the window.
+    targets: [desk.group, ...views.map((v) => v.target)],
+    viewOf: (object) => views.find((v) => v.target.getObjectById(object.id))?.name ?? null,
     focused: () => focused,
     controls: current,
     go,
   });
-
-  function turn(yaw: number, pitch: number) {
-    rig.turn(yaw, pitch);
-    aim();
-  }
-  const arrows: Record<string, [number, number]> = {
-    ArrowLeft: [0.1, 0],
-    ArrowRight: [-0.1, 0],
-    ArrowUp: [0, 0.07],
-    ArrowDown: [0, -0.07],
-  };
-  controls.window = {
-    cursor: "grab",
-    enter: () => (rig.look.yaw = rig.look.pitch = 0),
-    key: (e) => {
-      if (e.key in arrows) turn(...arrows[e.key]);
-    },
-    // Dragging pulls the scenery along with the pointer.
-    drag(dx, dy) {
-      const radians = THREE.MathUtils.degToRad(camera.fov) / innerHeight;
-      turn(dx * radians, dy * radians);
-    },
-    // Clicks do nothing here; Escape and the menu leave.
-    click: () => true,
-  };
-  for (const side of ["left", "right"] as const) {
-    const { app, screen } = screens[side];
-    controls[side] =
-      app === "terminal"
-        ? createTerminalControls(screen, () => arrange())
-        : createTabControls(screen, panel.element, (tab) => {
-            router.navigate({ view: side, tab, entry: null });
-            // The panel's height can change with the tab, and the camera fits around it.
-            aim();
-          });
-  }
 
   addEventListener("keydown", (e) => {
     if (!inRoom() || root.classList.contains("loading")) return;
@@ -260,7 +213,7 @@ export function createRoom(options: {
   rig.snap();
 
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reducedMotion) Object.values(screens).forEach(({ screen }) => screen.finish());
+  if (reducedMotion) Object.values(apps).forEach(({ screen }) => screen.finish());
   let baked: Awaited<ReturnType<typeof loadLight>> | undefined;
   const timer = new THREE.Timer();
   function frame(now: number) {
@@ -273,8 +226,7 @@ export function createRoom(options: {
       rack.update(dt);
     }
     // Still updated with reduced motion, for a game the visitor chose to start.
-    screens.left.screen.update(dt);
-    screens.right.screen.update(dt);
+    for (const { screen } of Object.values(apps)) screen.update(dt);
     renderer.render(scene, camera);
     watch?.(now);
   }

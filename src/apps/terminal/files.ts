@@ -1,6 +1,6 @@
 // The page's content as the terminal's files, so the text comes from index.html.
-import { slugOf } from "../router";
-import { blocksOf, textOf } from "../scene/canvas";
+import { slugOf } from "../../router";
+import { blocksOf, textOf } from "../../scene/canvas";
 import { HEADING, LINK, type Line, line } from "./lines";
 
 export const fileName = (title: string) => `${slugOf(title)}.txt`;

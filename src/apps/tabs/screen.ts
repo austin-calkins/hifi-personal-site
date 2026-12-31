@@ -1,4 +1,15 @@
-import { BAR, blocksOf, canvasScreen, chrome, HEIGHT, SANS, type Screen, textOf, WIDTH, wrap } from "./canvas";
+import {
+  BAR,
+  blocksOf,
+  canvasScreen,
+  chrome,
+  HEIGHT,
+  SANS,
+  type Screen,
+  textOf,
+  WIDTH,
+  wrap,
+} from "../../scene/canvas";
 
 export interface Tabbed extends Screen {
   readonly tab: number;

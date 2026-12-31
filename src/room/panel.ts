@@ -1,11 +1,9 @@
 /** The text panel, which holds a copy of the section the camera is on. */
-export function createPanel(element: HTMLElement, contact: HTMLElement) {
+export function createPanel(element: HTMLElement) {
   return {
     element,
     fill(section: HTMLElement) {
       element.replaceChildren(...[...section.children].map((c) => c.cloneNode(true)));
-      // The About panel borrows the contact links from the page's header.
-      if (section.dataset.app === "terminal") element.append(contact.cloneNode(true));
       element.scrollTop = 0;
       for (const article of element.querySelectorAll<HTMLElement>("article[id]")) {
         // The plain page keeps the id; this is a copy of it.

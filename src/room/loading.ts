@@ -1,7 +1,8 @@
 import type * as THREE from "three";
 import type { createFire } from "../scene/fire";
 import { LIGHT_MAPS, loadLight } from "../scene/light";
-import { loadModels, MODELS } from "../scene/models";
+import { MODELS } from "../scene/models/list";
+import { loadModels } from "../scene/models/load";
 
 /**
  * Fetches the models and their baked light, filling the loading screen's bar, and

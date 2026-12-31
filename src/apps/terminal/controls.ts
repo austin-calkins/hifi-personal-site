@@ -1,5 +1,5 @@
-import type { Controls } from "../room/controls";
-import { screenPixels } from "../scene/canvas";
+import type { Controls } from "../../room/controls";
+import { screenPixels } from "../../scene/canvas";
 import type { Terminal } from "./terminal";
 
 const SWIPE = 24; // pixels of finger travel that make a turn

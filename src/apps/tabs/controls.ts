@@ -1,6 +1,6 @@
-import { screenPixels } from "../scene/canvas";
-import type { Tabbed } from "../scene/projects";
-import type { Controls } from "./controls";
+import type { Controls } from "../../room/controls";
+import { screenPixels } from "../../scene/canvas";
+import type { Tabbed } from "./screen";
 
 /**
  * The controls of a tabbed monitor, keeping the text panel on the same tab as

@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { Window } from "happy-dom";
-import { slugOf } from "../src/router.ts";
+import { PLACES, slugOf } from "../src/router.ts";
 
 /**
  * A Vite plugin that writes a copy of the built index.html for each address, with
@@ -64,7 +64,7 @@ async function routes(html) {
     };
 
     add("/", "", `${site}, ${text(content.querySelector(".role"))}`);
-    add("/window", "Window", "The view from the cabin window: snowy pines and mountains.");
+    for (const [id, { title, description }] of Object.entries(PLACES)) add(`/${id}`, title, description);
     for (const section of all(content, "section[data-screen]")) {
       const path = `/${section.id}`;
       const title = text(section.querySelector("h2"));

@@ -1,4 +1,4 @@
-import { BAR, canvasScreen, chrome, HEIGHT, MARGIN, MONO, type Screen, textOf, WIDTH, wrap } from "../scene/canvas";
+import { BAR, canvasScreen, chrome, HEIGHT, MARGIN, MONO, type Screen, textOf, WIDTH, wrap } from "../../scene/canvas";
 import { commands } from "./commands";
 import { contactLinks, contents, createFiles, fileName } from "./files";
 import { BACKGROUND, DIM, type Line, line, PROMPT } from "./lines";

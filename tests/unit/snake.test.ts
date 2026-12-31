@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CELL, createSnake, type Snake } from "../../src/terminal/games/snake";
+import { CELL, createSnake, type Snake } from "../../src/apps/terminal/games/snake";
 import { fakeContext } from "./site";
 
 afterEach(() => vi.restoreAllMocks());

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createTerminalControls } from "../../src/terminal/controls";
-import type { Terminal } from "../../src/terminal/terminal";
+import { createTerminalControls } from "../../src/apps/terminal/controls";
+import type { Terminal } from "../../src/apps/terminal/terminal";
 
 const run = vi.fn((command: string) => `ran ${command}`);
 let field: HTMLInputElement;

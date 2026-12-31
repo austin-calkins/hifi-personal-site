@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import layout from "./layout.json";
+import { MODELS } from "./models/list";
 
 /**
  * The monitor screens, and an empty group for each thing on the desk, which its
@@ -13,7 +14,7 @@ export function createDesk(textures: { left: THREE.Texture; right: THREE.Texture
     g.name = name;
     return g;
   };
-  group.add(...["desk", "pc_tower", "keyboard", "mouse", "mug"].map(named));
+  group.add(...MODELS.filter((m) => m.onDesk).map((m) => named(m.name)));
 
   const { screen, monitors } = layout;
   function monitor(side: "left" | "right") {

@@ -1,4 +1,4 @@
-import { chrome, HEIGHT, MONO, SANS, WIDTH } from "../../scene/canvas";
+import { chrome, HEIGHT, MONO, SANS, WIDTH } from "../../../scene/canvas";
 import { BOARD, createSnake } from "../games/snake";
 import { BACKGROUND, PROMPT, TEXT } from "../lines";
 import type { Command, Direction, Program } from "../types";

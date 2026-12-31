@@ -9,13 +9,13 @@ import { createOutdoors } from "../scene/outdoors";
 import { createRack, RACK } from "../scene/rack";
 import { createScreen } from "../scene/screens";
 import { createSound } from "../sound";
+import { createTerminalControls } from "../terminal/controls";
 import { createCamera, fitShot, homeShot, lookoutShot } from "./camera";
 import type { Controls } from "./controls";
 import { loadRoom } from "./loading";
 import { createPanel } from "./panel";
 import { createPointer } from "./pointer";
 import { createTabControls } from "./tabs";
-import { createTerminalControls } from "./terminal";
 
 export type Room = ReturnType<typeof createRoom>;
 

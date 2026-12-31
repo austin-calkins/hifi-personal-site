@@ -1,5 +1,5 @@
+import { createTerminal, type Terminal } from "../terminal/terminal";
 import { createTabs, type Tabbed } from "./projects";
-import { createTerminal, type Terminal } from "./terminal";
 
 export type ScreenApp = { app: "tabs"; screen: Tabbed } | { app: "terminal"; screen: Terminal };
 

@@ -1,18 +1,7 @@
+import type { Controls } from "../room/controls";
 import { screenPixels } from "../scene/canvas";
-import type { Direction } from "../scene/snake";
-import type { Terminal } from "../scene/terminal";
-import type { Controls } from "./controls";
+import type { Terminal } from "./terminal";
 
-const KEYS: Record<string, Direction> = {
-  arrowup: "up",
-  arrowdown: "down",
-  arrowleft: "left",
-  arrowright: "right",
-  w: "up",
-  s: "down",
-  a: "left",
-  d: "right",
-};
 const SWIPE = 24; // pixels of finger travel that make a turn
 
 /**
@@ -47,7 +36,7 @@ export function createTerminalControls(terminal: Terminal, onChange: () => void)
   const show = () => terminal.setInput(field.value, field.selectionStart ?? field.value.length);
 
   function stop() {
-    if (!terminal.game) return false;
+    if (!terminal.program) return false;
     terminal.quit();
     if (!touch) type();
     onChange();
@@ -61,7 +50,7 @@ export function createTerminalControls(terminal: Terminal, onChange: () => void)
     if (command.trim()) history.push(command);
     recalled = history.length;
     log.textContent = terminal.run(command);
-    if (terminal.game) {
+    if (terminal.program) {
       // Closes the on-screen keyboard, to make room for the game.
       field.blur();
       onChange();
@@ -82,10 +71,10 @@ export function createTerminalControls(terminal: Terminal, onChange: () => void)
   const keyboardUp = () =>
     document.activeElement === field && !!visualViewport && visualViewport.height < innerHeight * 0.8;
 
-  document.querySelector("#restart")!.addEventListener("click", () => terminal.game?.restart());
+  document.querySelector("#restart")!.addEventListener("click", () => terminal.program?.restart());
   document.querySelector("#quit")!.addEventListener("click", stop);
 
-  // Finger travel since the drag began or the snake last turned.
+  // Finger travel since the drag began or the last swipe.
   const travel = { x: 0, y: 0 };
   let swiped = false;
 
@@ -108,17 +97,16 @@ export function createTerminalControls(terminal: Terminal, onChange: () => void)
     },
     key(e) {
       const onButton = e.target instanceof HTMLButtonElement;
-      const game = terminal.game;
-      if (!game) {
+      const program = terminal.program;
+      if (!program) {
         // Typing anywhere goes to the prompt, for example after scrolling the text panel.
         if (e.target !== field && e.key.length === 1 && !(onButton && e.key === " ")) type();
         return;
       }
-      const direction = KEYS[e.key.toLowerCase()];
-      if (direction) game.turn(direction);
-      else if (e.key.toLowerCase() === "q") stop();
-      else if (!onButton && game.state === "over" && ["Enter", " ", "r"].includes(e.key)) game.restart();
-      else return;
+      // Enter and Space press a focused button.
+      if (onButton && (e.key === "Enter" || e.key === " ")) return;
+      if (e.key.toLowerCase() === "q") stop();
+      else if (!program.key(e.key)) return;
       e.preventDefault();
     },
     escape: stop,
@@ -127,7 +115,7 @@ export function createTerminalControls(terminal: Terminal, onChange: () => void)
       swiped = false;
     },
     drag(dx, dy) {
-      if (!terminal.game) {
+      if (!terminal.program) {
         // Dragging down brings earlier output into view.
         terminal.scroll(screenPixels(dy));
         return;
@@ -135,7 +123,7 @@ export function createTerminalControls(terminal: Terminal, onChange: () => void)
       travel.x += dx;
       travel.y += dy;
       if (Math.max(Math.abs(travel.x), Math.abs(travel.y)) < SWIPE) return;
-      terminal.game.turn(
+      terminal.program.swipe(
         Math.abs(travel.x) > Math.abs(travel.y) ? (travel.x > 0 ? "right" : "left") : travel.y > 0 ? "down" : "up",
       );
       swiped = true;
@@ -144,8 +132,8 @@ export function createTerminalControls(terminal: Terminal, onChange: () => void)
     wheel: (deltaY) => terminal.scroll(-deltaY),
     // A click on the terminal's own screen, or anywhere while playing.
     click({ uv, dragged }) {
-      if (terminal.game) {
-        if (!swiped && terminal.game.state === "over") terminal.game.restart();
+      if (terminal.program) {
+        if (!swiped) terminal.program.tap();
         return true;
       }
       if (dragged) return true;
@@ -153,7 +141,7 @@ export function createTerminalControls(terminal: Terminal, onChange: () => void)
       return !!uv;
     },
     surroundings() {
-      const playing = !!terminal.game;
+      const playing = !!terminal.program;
       const up = keyboardUp();
       return {
         hidePanel: playing || up,

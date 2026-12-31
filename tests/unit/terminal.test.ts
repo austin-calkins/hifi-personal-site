@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createTerminal } from "../../src/scene/terminal";
+import { createTerminal } from "../../src/terminal/terminal";
 import { fakeContext, loadContent } from "./site";
 
 let run: (command: string) => string;

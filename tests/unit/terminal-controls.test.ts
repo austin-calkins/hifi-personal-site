@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createTerminalControls } from "../../src/room/terminal";
-import type { Terminal } from "../../src/scene/terminal";
+import { createTerminalControls } from "../../src/terminal/controls";
+import type { Terminal } from "../../src/terminal/terminal";
 
 const run = vi.fn((command: string) => `ran ${command}`);
 let field: HTMLInputElement;
@@ -9,7 +9,7 @@ let field: HTMLInputElement;
 beforeEach(() => {
   run.mockClear();
   document.body.innerHTML = `<div id="panel"></div><button id="restart"></button><button id="quit"></button>`;
-  const terminal = { game: null, run, setInput() {}, quit() {}, scroll() {} } as unknown as Terminal;
+  const terminal = { program: null, run, setInput() {}, quit() {}, scroll() {} } as unknown as Terminal;
   createTerminalControls(terminal, () => {});
   field = document.querySelector("#terminal input")!;
 });
